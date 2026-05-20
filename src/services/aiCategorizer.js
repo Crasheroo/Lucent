@@ -65,7 +65,7 @@ Zwróć TYLKO tablicę JSON:
 [{"id":0,"cat":"food"},{"id":1,"cat":"other"},{"id":2,"cat":"Zwierzęta"},...]`
 }
 
-const MODELS = ['gemini-2.0-flash', 'gemini-1.5-flash']
+const MODELS = ['gemini-2.0-flash', 'gemini-2.0-flash-lite']
 
 async function callGemini(items, apiKey, attempt = 0) {
   const model = MODELS[Math.min(Math.floor(attempt / 2), MODELS.length - 1)]
