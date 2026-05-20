@@ -4,6 +4,7 @@ import useStore from '../store/useStore.js'
 import { CATEGORIES, CURRENCIES, formatDate } from '../utils/constants.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
+import { useCountUp } from '../hooks/useCountUp.js'
 import { getPayPeriod } from '../utils/payPeriod.js'
 import QuickAddModal from '../components/QuickAddModal.jsx'
 import OnboardingChecklist from '../components/OnboardingChecklist.jsx'
@@ -52,6 +53,8 @@ export default function Dashboard() {
   const remaining      = currentSalary - totalSpent
   const savingsRate    = currentSalary > 0 ? ((remaining / currentSalary) * 100) : 0
   const spentPercent   = currentSalary > 0 ? Math.min((totalSpent / currentSalary) * 100, 100) : 0
+
+  const displayedRemaining = useCountUp(remaining)
 
   const statusBanner = useMemo(() => {
     if (currentSalary === 0) return null
@@ -147,7 +150,7 @@ export default function Dashboard() {
       <div className={styles.balanceCard}>
         <p className={styles.balanceLabel}>{t.dashboard.remaining}</p>
         <p className={styles.balanceAmount} style={{ color: remaining >= 0 ? '#30d158' : '#ff453a' }}>
-          {fmt(remaining)}
+          {fmt(displayedRemaining)}
         </p>
         <div className={styles.progressBar}>
           <div

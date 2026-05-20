@@ -233,6 +233,8 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  animation: itemIn 0.28s ease both;
+  animation-delay: calc(var(--i, 0) * 60ms);
 }
 
 .goalHeader {
@@ -298,6 +300,8 @@
   border-radius: 3px;
   transition: width 0.4s ease;
   min-width: 4px;
+  transform-origin: left;
+  animation: barIn 0.65s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 .progressPct {
