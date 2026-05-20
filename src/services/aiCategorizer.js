@@ -65,18 +65,47 @@ Zwróć TYLKO tablicę JSON:
 [{"id":0,"cat":"food"},{"id":1,"cat":"other"},{"id":2,"cat":"Zwierzęta"},...]`
 }
 
-const MODELS = ['gemini-2.0-flash', 'gemini-2.0-flash-lite']
+// Discover which model is actually available for this API key — cached per key
+const _modelCache = {}
+
+async function discoverModel(apiKey) {
+  if (_modelCache[apiKey]) return _modelCache[apiKey]
+
+  for (const version of ['v1beta', 'v1']) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/${version}/models?key=${apiKey}`
+      )
+      if (!res.ok) continue
+      const { models = [] } = await res.json()
+      const usable = models
+        .filter(m => m.supportedGenerationMethods?.includes('generateContent'))
+        .filter(m => !m.name.includes('embedding') && !m.name.includes('aqa') && !m.name.includes('vision'))
+        // prefer flash models (faster, cheaper quota)
+        .sort((a, b) => {
+          const score = n => n.includes('flash') ? (n.includes('2') ? 3 : 2) : 1
+          return score(b.name) - score(a.name)
+        })
+      if (usable.length > 0) {
+        const chosen = { version, name: usable[0].name.replace('models/', '') }
+        _modelCache[apiKey] = chosen
+        return chosen
+      }
+    } catch { /* try next version */ }
+  }
+  throw new Error('Brak dostępnych modeli Gemini dla tego klucza API')
+}
 
 async function callGemini(items, apiKey, attempt = 0) {
-  const model = MODELS[Math.min(Math.floor(attempt / 2), MODELS.length - 1)]
+  const { version, name } = await discoverModel(apiKey)
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/${version}/models/${name}:generateContent?key=${apiKey}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: buildPrompt(items) }] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 2048 },
+        generationConfig: { temperature: 0, maxOutputTokens: 8192 },
       }),
     }
   )
@@ -84,7 +113,11 @@ async function callGemini(items, apiKey, attempt = 0) {
     const err = await res.json().catch(() => ({}))
     const status = res.status
     const msg = err?.error?.message || err?.error?.status || `HTTP ${status}`
-    // Retry on 429 (rate limit) and 503 (overloaded) — up to 4 attempts
+    // Quota exhausted with hard limit:0 — retrying won't help
+    if (msg.includes('limit: 0')) {
+      throw new Error('Limit API = 0. Upewnij się że klucz pochodzi z aistudio.google.com i projekt ma włączone Gemini API')
+    }
+    // Retry on 429 (rate limit) and 503 (overloaded) — up to 3 attempts
     if ((status === 429 || status === 503) && attempt < 3) {
       await new Promise(r => setTimeout(r, 1500 * 2 ** attempt))
       return callGemini(items, apiKey, attempt + 1)
@@ -93,9 +126,15 @@ async function callGemini(items, apiKey, attempt = 0) {
   }
   const data = await res.json()
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text || ''
-  const match = text.match(/\[[\s\S]*\]/)
-  if (!match) throw new Error('Brak JSON w odpowiedzi')
-  return JSON.parse(match[0])
+  // Strip markdown code fences if present, then extract JSON array
+  const stripped = text.replace(/```(?:json)?/gi, '').replace(/```/g, '')
+  const match = stripped.match(/\[[\s\S]*\]/)
+  if (!match) throw new Error(`Nieoczekiwana odpowiedź modelu: ${text.slice(0, 120)}`)
+  try {
+    return JSON.parse(match[0])
+  } catch {
+    throw new Error(`Błąd parsowania JSON: ${match[0].slice(0, 120)}`)
+  }
 }
 
 /**
@@ -121,7 +160,7 @@ export async function aiCategorizeTransactions(transactions, apiKey) {
   const newCatsMap = {}
   let iconIdx = 0
   let colorIdx = 0
-  const CHUNK = 80
+  const CHUNK = 40
 
   for (let offset = 0; offset < toProcess.length; offset += CHUNK) {
     const chunk = toProcess.slice(offset, offset + CHUNK)
