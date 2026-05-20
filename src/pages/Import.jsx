@@ -11,7 +11,7 @@ import styles from './Import.module.css'
 export default function Import() {
   const navigate = useNavigate()
   const t = useTranslation()
-  const { addExpense, customCategories, addCustomCategory, expenses, settings } = useStore()
+  const { addExpense, customCategories, addCustomCategory, expenses, settings, merchantCache, updateMerchantCache } = useStore()
   const formatAmount = useFormatCurrency()
   const allCategories = [...CATEGORIES, ...(customCategories || [])]
   const fileRef = useRef(null)
@@ -36,7 +36,7 @@ export default function Import() {
     setAiLoading(true)
     setAiStatus(`loading:${otherCount}`)
     try {
-      const { cats: aiCats, newCats, __none } = await aiCategorizeTransactions(parsed, apiKey)
+      const { cats: aiCats, newCats, __none } = await aiCategorizeTransactions(parsed, apiKey, merchantCache)
       if (!mountedRef.current) return
       if (__none) {
         setAiStatus('none')
@@ -106,19 +106,24 @@ export default function Import() {
   const handleImport = () => {
     let count = 0, skipped = 0
     const importedDates = []
+    const cacheEntries = {}
     transactions.forEach((tx, i) => {
       if (!selected[i]) return
       if (!tx.isExpense || tx.isInternal) return
       if (isDuplicate(tx)) { skipped++; return }
+      const finalCat = cats[i] || tx.category
       addExpense({
         amount: tx.amount,
         description: tx.description,
-        category: cats[i] || tx.category,
+        category: finalCat,
         date: tx.date,
       })
+      const key = (tx.description || '').toLowerCase().trim()
+      if (key && finalCat && finalCat !== 'other') cacheEntries[key] = finalCat
       importedDates.push(new Date(tx.date))
       count++
     })
+    if (Object.keys(cacheEntries).length > 0) updateMerchantCache(cacheEntries)
     if (importedDates.length > 0) {
       importedDates.sort((a, b) => a - b)
       const from = importedDates[0].toISOString().slice(0, 10)

@@ -184,7 +184,7 @@ input, textarea, select {
   transition: border-color 0.18s ease;
 }
 
-input:focus, textarea:focus {
+input:focus, textarea:focus, select:focus {
   border-color: var(--accent-blue);
   box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.12);
 }
@@ -194,6 +194,11 @@ button {
   cursor: pointer;
   border: none;
   outline: none;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
 }
 
 /* Animations */

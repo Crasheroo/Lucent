@@ -112,6 +112,11 @@ const useStore = create(
           return { categoryBudgets: next }
         }),
 
+      // === MERCHANT CACHE ===
+      merchantCache: {},
+      updateMerchantCache: (entries) =>
+        set((s) => ({ merchantCache: { ...s.merchantCache, ...entries } })),
+
       // === WŁASNE KATEGORIE ===
       customCategories: [],
       addCustomCategory: (cat) =>
@@ -153,6 +158,7 @@ const useStore = create(
         monthlySalaries: [],
         categoryBudgets: {},
         customCategories: [],
+        merchantCache: {},
         user: null,
         syncing: false,
       }),
