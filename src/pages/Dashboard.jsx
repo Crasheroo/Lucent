@@ -44,7 +44,7 @@ export default function Dashboard() {
       const d = new Date(e.date)
       return d >= payPeriod.start && d <= payPeriod.end
     })
-  }, [expenses, payPeriod.start, payPeriod.end])
+  }, [expenses, payPeriod.start.getTime(), payPeriod.end.getTime()])
 
   const recurringTotal = getMonthlyRecurringTotal()
   const expensesTotal  = monthExpenses.reduce((s, e) => s + e.amount, 0)
@@ -76,7 +76,7 @@ export default function Dashboard() {
     const projected = Math.round(dailyAvg * periodDays)
     const diff      = projected - currentSalary
     return { projected, diff }
-  }, [payPeriod.start, payPeriod.end, expensesTotal, currentSalary, monthExpenses.length])
+  }, [payPeriod.start.getTime(), payPeriod.end.getTime(), expensesTotal, currentSalary, monthExpenses.length])
 
   // ── Budget widget: categories near/over limit ────────────────────────
   const budgetAlerts = useMemo(() => {
@@ -94,7 +94,7 @@ export default function Dashboard() {
       .filter(b => b.pct >= 70 && b.cat)
       .sort((a, b) => b.pct - a.pct)
       .slice(0, 3)
-  }, [monthExpenses, categoryBudgets, allCategories])
+  }, [monthExpenses, categoryBudgets, customCategories])
 
   const handleSalarySave = () => {
     const val = Number(salaryInput)

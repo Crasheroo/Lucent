@@ -43,7 +43,7 @@ export default function Analytics() {
       .filter((c) => map[c.id])
       .map((c) => ({ id: c.id, name: c.label, value: map[c.id], icon: c.icon, color: c.color, count: monthExpenses.filter(e => e.category === c.id).length }))
       .sort((a, b) => b.value - a.value)
-  }, [monthExpenses])
+  }, [monthExpenses, customCategories])
 
   const selectedCat = selectedCatId ? categoryData.find(c => c.id === selectedCatId) : null
 

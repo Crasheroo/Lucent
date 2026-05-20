@@ -26,7 +26,7 @@ export default function Budgets() {
       }
     })
     return map
-  }, [expenses, payPeriod.start, payPeriod.end])
+  }, [expenses, payPeriod.start.getTime(), payPeriod.end.getTime()])
 
   const totalBudget  = Object.values(categoryBudgets).reduce((s, v) => s + v, 0)
   const totalSpent   = Object.entries(categoryBudgets).reduce((s, [cat]) => s + (periodSpending[cat] || 0), 0)

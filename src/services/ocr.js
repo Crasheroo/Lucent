@@ -14,8 +14,9 @@ function fixOcrDigits(s) {
 
 // Preprocess image: resize to max width, grayscale, boost contrast
 async function preprocessImage(base64, mimeType) {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const img = new Image()
+    img.onerror = () => reject(new Error('Nie można wczytać obrazu do przetworzenia OCR'))
     img.onload = () => {
       const MAX_W = 2000
       const scale = img.width > MAX_W ? MAX_W / img.width : 1

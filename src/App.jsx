@@ -104,7 +104,9 @@ export default function App() {
     }
 
     // Check existing session on mount
-    supabase.auth.getSession().then(({ data: { session } }) => handleSession(session))
+    supabase.auth.getSession()
+      .then(({ data: { session } }) => handleSession(session))
+      .catch(() => setSyncing(false))
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
