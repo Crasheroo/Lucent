@@ -39,29 +39,30 @@ function resolveStandardCat(raw) {
 }
 
 function buildPrompt(items) {
-  return `Kategoryzuj polskie transakcje bankowe. Każda to opis przelewu lub płatności kartą.
+  return `Kategoryzuj polskie transakcje bankowe. Każda ma opis i kwotę.
 
 Standardowe kategorie (użyj angielskiego ID jeśli pasuje):
-- food: zakupy spożywcze, sklepy (Biedronka, Lidl, Carrefour itp.)
-- restaurants: restauracje, kawiarnie, fast food, dostawy jedzenia
-- transport: paliwo, parking, autostrady, komunikacja, loty, Uber, Bolt
-- entertainment: kino, gry, bilety, sport widowiskowy, kasyna
-- subscriptions: Netflix, Spotify, Apple, Google, subskrypcje cyfrowe
-- shopping: odzież, elektronika, Allegro, Amazon, sklepy non-food
-- health: apteka, lekarz, stomatolog, szpital, drogeria
+- food: zakupy spożywcze (Biedronka, Lidl, Carrefour, Żabka, Dino itp.)
+- restaurants: restauracje, kawiarnie, fast food, dostawy jedzenia (Pyszne.pl, Wolt, Glovo)
+- transport: paliwo, parking, autostrady, PKP, Uber, Bolt, loty, komunikacja miejska
+- entertainment: kino, gry Steam/PlayStation, bilety na wydarzenia, serwisy skinów CS:GO
+- subscriptions: Netflix, Spotify, Apple, Google, Microsoft, Adobe, subskrypcje cyfrowe
+- shopping: odzież, elektronika, Allegro, Amazon, sklepy non-food, sklepy internetowe
+- health: apteka, lekarz, szpital, drogeria, weterynarz, sklep zoologiczny
 - utilities: czynsz, media, prąd, gaz, internet, telefon, ZUS, podatki, ubezpieczenie
 - fitness: siłownia, basen, klub sportowy, MultiSport
-- education: szkoła, kursy, szkolenia, uczelnia, Udemy
-- travel: hotel, Airbnb, wakacje, biuro podróży
-- other: przelewy prywatne, wypłaty gotówki, nieznane
+- education: szkoła, kursy, uczelnia, Udemy, szkolenia
+- travel: hotel, Airbnb, biuro podróży, rezerwacje
+- other: przelewy do osób prywatnych (imię + nazwisko), wypłaty gotówki, nieznane
 
-Jeśli żadna nie pasuje — zwróć krótką nazwę kategorii po polsku (max 2 słowa, np. "Zwierzęta", "Dzieci", "Kryptowaluty"). Nie używaj "other" gdy masz lepszy pomysł.
+Zasada: jeśli opis to imię i nazwisko osoby (np. "Jan Kowalski", "ANNA NOWAK") → zawsze "other".
+Jeśli żadna kategoria nie pasuje, zwróć krótką nazwę po polsku (max 2 słowa, np. "Zwierzęta", "Kryptowaluty"). Nie używaj "other" gdy jest lepszy pomysł.
 
-Transakcje (JSON):
+Transakcje:
 ${JSON.stringify(items)}
 
-Zwróć TYLKO tablicę JSON, bez żadnego tekstu:
-[{"id":0,"cat":"food"},{"id":1,"cat":"Zwierzęta"},...]`
+Zwróć TYLKO tablicę JSON:
+[{"id":0,"cat":"food"},{"id":1,"cat":"other"},{"id":2,"cat":"Zwierzęta"},...]`
 }
 
 async function callGemini(items, apiKey) {
@@ -115,7 +116,7 @@ export async function aiCategorizeTransactions(transactions, apiKey) {
 
   for (let offset = 0; offset < toProcess.length; offset += CHUNK) {
     const chunk = toProcess.slice(offset, offset + CHUNK)
-    const items = chunk.map(({ tx }, ci) => ({ id: ci, desc: tx.description }))
+    const items = chunk.map(({ tx }, ci) => ({ id: ci, desc: tx.description, amt: tx.amount }))
 
     const parsed = await callGemini(items, apiKey)
     parsed.forEach(r => {

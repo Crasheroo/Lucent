@@ -1,16 +1,70 @@
 // ── Category guessing by merchant keywords ────────────────────
 const KEYWORDS = {
-  food:          ['biedronka','lidl','kaufland','zabka','auchan','carrefour','tesco','netto','stokrotka','spar','delikatesy','piotr i pawel','intermarche','spozywczy','lewiatan','polomarket','freshmarket','aldi','rewe','edeka','albert','albert heijn','ica','coop','migros','denner','penny','hofer','billa','mercadona','dia ','leclerc'],
-  restaurants:   ['mcdonald','kfc','burger king','subway','pizza','restauracja','bar mleczny','kebab','sushi','dominos','kawiarnia','cafe ','coffee','starbucks','costa','pyszne','deliveroo','uber eats','just eat','wolt','glovo','restaurant','bistro','slodki kacik','goraco polecam'],
-  transport:     ['uber','bolt','pkp','mzk','mpk','ztm','paliwo','orlen','shell','circle k','lotos','bp ','parking','autostrada','e-toll','flixbus','wizzair','ryanair','easyjet','lot ','lufthansa','klm','db bahn','renfe','sncf','trenitalia','ns ','obb','jakdojade','mol sf'],
-  entertainment: ['cinema','multikino','helios','steam','epic games','playstation','xbox','nintendo','bilety','teatr','muzeum','escape room','totalcasino','casino','hellcase','csgo','skinport','skinbaron','buff.163','waxpeer','spotify','netflix','hbo','disney','prime video','apple tv','crunchyroll'],
-  subscriptions: ['netflix','spotify','hbo','disney','apple.com','apple music','google play','youtube premium','tidal','deezer','microsoft','adobe','canva','chatgpt','openai','notion','dropbox','icloud','lastpass','nordvpn','nju mobile'],
-  shopping:      ['allegro','amazon','zalando','empik','media markt','rtv euro agd','ikea','leroy merlin','castorama','jysk','h&m','zara','reserved','aliexpress','ebay','shein','asos','aboutyou','otto ','fnac','whsmith'],
-  health:        ['apteka','pharmacy','apotheke','rossmann','hebe','drogeria','leki','dr max','medicover','luxmed','szpital','hospital','klinika','dentysta','dentist','optyk','dm ','boots ','barber'],
-  utilities:     ['tauron','pge ','enea','energa','innogy','czynsz','woda','gaz','pgnig','edf ','engie','vattenfall','strom','stade','orange polska','play online'],
-  fitness:       ['silownia','gym','fitness','zdrofit','calypso','multisport','cityfit','mcfit','basic-fit','holmes place','anytime fitness'],
-  education:     ['uczelnia','szkola','udemy','coursera','linkedin learning','skillshare','duolingo'],
-  travel:        ['hotel','booking','airbnb','lotnisko','airport','marriott','hilton','ibis','novotel','accor'],
+  food: [
+    'biedronka','lidl','kaufland','zabka','auchan','carrefour','tesco','netto',
+    'stokrotka','spar','delikatesy','piotr i pawel','intermarche','spozywczy',
+    'lewiatan','polomarket','freshmarket','aldi','dino ','mila ','polo market',
+    'warzywniak','piekarnia','masarnia','cukiernia','sklep spoz',
+    'rewe','edeka','albert heijn','ica ','coop','migros','denner',
+    'penny','hofer','billa','mercadona','dia ','leclerc',
+  ],
+  restaurants: [
+    'mcdonald','kfc','burger king','subway','pizza','restauracja','bar mleczny',
+    'kebab','sushi','dominos','kawiarnia','cafe ','coffee','starbucks','costa',
+    'pyszne','deliveroo','uber eats','just eat','wolt','glovo','bolt food',
+    'restaurant','bistro','slodki kacik','goraco polecam','mleczarnia',
+    'pizzeria','fastfood','fast food','lunchbar','jadlodajnia','bar szybkiej',
+  ],
+  transport: [
+    'uber','bolt','pkp','mzk','mpk','ztm','paliwo','orlen','shell',
+    'circle k','lotos','bp ','parking','autostrada','e-toll','flixbus',
+    'wizzair','ryanair','easyjet','lot ','lufthansa','klm','db bahn','renfe',
+    'sncf','trenitalia','ns ','obb','jakdojade','mol sf','blablacar',
+    'veturilo','nextbike','lime ','tier ',
+  ],
+  entertainment: [
+    'cinema','multikino','helios','steam','epic games','playstation','xbox',
+    'nintendo','bilety','teatr','muzeum','escape room','totalcasino','casino',
+    'hellcase','csgo','skinport','skinbaron','buff.163','waxpeer',
+    'eneba','g2a ','kinguin','instant gaming','gamivo','fanatical',
+    'humble bundle','gog.com','twitch','kick.com',
+  ],
+  subscriptions: [
+    'netflix','spotify','hbo','disney','apple.com','apple music','google play',
+    'youtube premium','tidal','deezer','microsoft','adobe','canva','chatgpt',
+    'openai','notion','dropbox','icloud','lastpass','nordvpn','nju mobile',
+    'protonmail','proton vpn','setapp','1password',
+  ],
+  shopping: [
+    'allegro','amazon','zalando','empik','media markt','rtv euro agd','ikea',
+    'leroy merlin','castorama','jysk','h&m','zara','reserved','aliexpress',
+    'ebay','shein','asos','aboutyou','otto ','fnac','whsmith',
+    'x-kom','neonet','morele','erli','decathlon','olx ',
+  ],
+  health: [
+    'apteka','pharmacy','apotheke','rossmann','hebe','drogeria','leki','dr max',
+    'medicover','luxmed','szpital','hospital','klinika','dentysta','dentist',
+    'optyk','dm ','boots ','barber','ziko','gemini','natura',
+    'zooplus','krakvet','zoologiczny','aquael','josera','royalcanin',
+  ],
+  utilities: [
+    'tauron','pge ','enea','energa','innogy','czynsz','woda','gaz','pgnig',
+    'edf ','engie','vattenfall','strom','stade',
+    'orange polska','play online','t-mobile','plus gsm','virgin mobile',
+    'multimedia polska','polsat','canal+','nc+','upc ',
+  ],
+  fitness: [
+    'silownia','gym','fitness','zdrofit','calypso','multisport','cityfit',
+    'mcfit','basic-fit','holmes place','anytime fitness','fit fabric',
+  ],
+  education: [
+    'uczelnia','szkola','udemy','coursera','linkedin learning','skillshare',
+    'duolingo','masterclass','edx ',
+  ],
+  travel: [
+    'hotel','booking','airbnb','lotnisko','airport','marriott','hilton',
+    'ibis','novotel','accor','hostel',
+  ],
 }
 
 function guessCategory(text) {
@@ -190,20 +244,20 @@ const MBANK_CAT_MAP = {
   'czynsz i wynajem':           'utilities',
   'oplaty i odsetki':           'utilities',
   'remont i ogrod':             'shopping',
-  'zwierzeta':                  'other',
-  'splaty rat':                 'other',
+  'zwierzeta':                  'health',
+  'splaty rat':                 'utilities',
   'wyplata gotowki':            'other',
-  'platnosci - inne':           'other',
-  'firmowe - inne':             'other',
-  'podatki':                    'other',
+  'platnosci - inne':           'utilities',
+  'firmowe - inne':             'utilities',
+  'podatki':                    'utilities',
   'osobiste - inne':            'other',
+  'prezenty i wsparcie':        'shopping',
   'wynagrodzenie':              'other',
   'regularne oszczedzanie':     'other',
   'przelew wlasny':             'other',
   'bez kategorii':              'other',
   'wplywy - inne':              'other',
   'lokaty i konto oszcz.':      'other',
-  'prezenty i wsparcie':        'other',
 }
 
 // mBank categories that represent internal account movements, not real spending
@@ -256,9 +310,27 @@ function parseMbank(lines) {
     const isInternal = INTERNAL_MBANK_CATS.has(normCat)
 
     // Keyword match uses all available text fields for best coverage
-    const keywordCat = guessCategory(desc + ' ' + rawTitle + ' ' + rawSender + ' ' + rawDesc)
+    const searchText = [desc, rawTitle, rawSender, rawDesc].join(' ')
+    const keywordCat = guessCategory(searchText)
     const mbankCat   = MBANK_CAT_MAP[normCat]
-    const category   = keywordCat !== 'other' ? keywordCat : (mbankCat || 'other')
+
+    // Operation type from #Opis operacji — used as last-resort heuristic
+    const normOp = normPl(rawDesc)
+    const isCardPurchase = normOp.includes('zakup przy uzyciu karty')
+      || normOp.includes('platnosc karta')
+      || normOp.includes('zakup blik')
+
+    let category
+    if (keywordCat !== 'other') {
+      category = keywordCat
+    } else if (mbankCat && mbankCat !== 'other') {
+      category = mbankCat
+    } else if (isCardPurchase) {
+      // Unrecognized card/BLIK purchase → shopping beats "other"
+      category = 'shopping'
+    } else {
+      category = 'other'
+    }
 
     result.push({
       date: date.toISOString(),

@@ -25,7 +25,8 @@
       "Bash(Select-Object FullName)",
       "PowerShell(head -50)",
       "Bash(git commit *)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "Bash(git add *)"
     ]
   }
 }

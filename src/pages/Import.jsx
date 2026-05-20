@@ -16,7 +16,7 @@ export default function Import() {
   const allCategories = [...CATEGORIES, ...(customCategories || [])]
   const fileRef = useRef(null)
 
-  const [step, setStep] = useState('upload') // upload | preview | success
+  const [step, setStep] = useState('upload') // upload | summary | preview | success
   const [parsing, setParsing] = useState(false)
   const [aiLoading, setAiLoading] = useState(false)
   const [aiStatus, setAiStatus] = useState('') // '' | 'ok:N' | 'error:msg' | 'nokey'
@@ -29,10 +29,34 @@ export default function Import() {
   const [skippedCount, setSkippedCount] = useState(0)
   const [importedRange, setImportedRange] = useState(null)
 
+  const runAi = async (parsed, apiKey) => {
+    const otherCount = parsed.filter(tx => tx.category === 'other' && tx.isExpense && !tx.isInternal).length
+    setAiLoading(true)
+    setAiStatus(`loading:${otherCount}`)
+    try {
+      const { cats: aiCats, newCats, __none } = await aiCategorizeTransactions(parsed, apiKey)
+      if (__none) {
+        setAiStatus('none')
+      } else {
+        const existingIds = new Set((customCategories || []).map(c => c.id))
+        for (const cat of newCats) {
+          if (!existingIds.has(cat.id)) addCustomCategory(cat)
+        }
+        const count = Object.keys(aiCats).length
+        if (count > 0) setCats(prev => ({ ...prev, ...aiCats }))
+        setAiStatus(`ok:${count}`)
+      }
+    } catch (e) {
+      setAiStatus(`error:${e?.message || 'Błąd API'}`)
+    }
+    setAiLoading(false)
+  }
+
   const handleFile = async (file) => {
     if (!file) return
     setParsing(true)
     setError('')
+    setAiStatus('')
     try {
       const text = await readFileAsText(file)
       const parsed = parseBank(text)
@@ -49,69 +73,24 @@ export default function Import() {
       setTransactions(parsed)
       setSelected(sel)
       setCats(catMap)
-      setStep('preview')
+      setStep('summary')
       setParsing(false)
 
-      // AI categorisation runs after preview is shown — non-blocking
-      const apiKey = settings?.geminiApiKey
+      // Use user's own key first, fall back to built-in key baked at build time
+      const apiKey = settings?.geminiApiKey?.trim() || import.meta.env.VITE_GEMINI_API_KEY?.trim()
       if (!apiKey) {
         setAiStatus('nokey')
         return
       }
-      const otherCount = parsed.filter(tx => tx.category === 'other' && tx.isExpense && !tx.isInternal).length
-      setAiLoading(true)
-      setAiStatus(`loading:${otherCount}`)
-      try {
-        const { cats: aiCats, newCats, __none } = await aiCategorizeTransactions(parsed, apiKey)
-        if (__none) {
-          setAiStatus('none')
-        } else {
-          const existingIds = new Set((customCategories || []).map(c => c.id))
-          for (const cat of newCats) {
-            if (!existingIds.has(cat.id)) addCustomCategory(cat)
-          }
-          const count = Object.keys(aiCats).length
-          if (count > 0) setCats(prev => ({ ...prev, ...aiCats }))
-          setAiStatus(`ok:${count}`)
-        }
-      } catch (e) {
-        setAiStatus(`error:${e?.message || 'Błąd API'}`)
-      }
-      setAiLoading(false)
-      return
+      runAi(parsed, apiKey)
     } catch (e) {
       setError(t.import.errorRead(e?.message || 'Spróbuj ponownie'))
+      setParsing(false)
     }
-    setParsing(false)
   }
 
   const handleFileInput = (e) => handleFile(e.target.files[0])
-
-  const handleDrop = (e) => {
-    e.preventDefault()
-    handleFile(e.dataTransfer.files[0])
-  }
-
-  const visible = useMemo(() => {
-    return transactions
-      .map((tx, i) => ({ ...tx, _i: i }))
-      .filter((tx) => {
-        if (filterMode === 'expenses') return tx.isExpense && !tx.isInternal
-        if (filterMode === 'income')   return !tx.isExpense
-        if (filterMode === 'internal') return tx.isInternal
-        return true
-      })
-  }, [transactions, filterMode])
-
-  const selectedCount = Object.values(selected).filter(Boolean).length
-
-  const toggleAll = (val) => {
-    const next = { ...selected }
-    visible.forEach((tx) => {
-      if (tx.isExpense && !tx.isInternal) next[tx._i] = val
-    })
-    setSelected(next)
-  }
+  const handleDrop = (e) => { e.preventDefault(); handleFile(e.dataTransfer.files[0]) }
 
   const isDuplicate = (tx) =>
     expenses.some((e) =>
@@ -148,6 +127,8 @@ export default function Import() {
   }
 
   const getCat = (id) => allCategories.find((c) => c.id === id) || allCategories[allCategories.length - 1]
+
+  const selectedCount = Object.values(selected).filter(Boolean).length
 
   // ── Upload screen ────────────────────────────────────────────
   if (step === 'upload') {
@@ -234,7 +215,7 @@ export default function Import() {
             {t.import.seeExpenses}
           </button>
           <button className={styles.successBtnSecondary} onClick={() => {
-            setStep('upload'); setTransactions([]); setSelected({}); setError(''); setImportedRange(null)
+            setStep('upload'); setTransactions([]); setSelected({}); setError(''); setImportedRange(null); setAiStatus('')
           }}>
             {t.import.importAnother}
           </button>
@@ -243,15 +224,161 @@ export default function Import() {
     )
   }
 
+  // ── Summary screen ───────────────────────────────────────────
+  if (step === 'summary') {
+    const expenseCount  = transactions.filter((tx) => tx.isExpense && !tx.isInternal).length
+    const incomeCount   = transactions.filter((tx) => !tx.isExpense).length
+    const internalCount = transactions.filter((tx) => tx.isInternal).length
+
+    const totalAmount = transactions.reduce((sum, tx, i) => {
+      if (tx.isExpense && !tx.isInternal && selected[i]) sum += tx.amount
+      return sum
+    }, 0)
+
+    // Category breakdown (using live cats state — updates as AI runs)
+    const breakdown = {}
+    transactions.forEach((tx, i) => {
+      if (!tx.isExpense || tx.isInternal) return
+      const catId = cats[i] || tx.category || 'other'
+      if (!breakdown[catId]) breakdown[catId] = { count: 0, amount: 0 }
+      breakdown[catId].count++
+      breakdown[catId].amount += tx.amount
+    })
+    const sortedBreakdown = Object.entries(breakdown).sort((a, b) => b[1].count - a[1].count)
+    const maxCount = sortedBreakdown[0]?.[1].count || 1
+    const otherCount = breakdown['other']?.count || 0
+
+    return (
+      <div className={styles.page}>
+        <div className={styles.header}>
+          <button className="back-home-btn" onClick={() => { setStep('upload'); setTransactions([]); setSelected({}); setAiStatus('') }} aria-label={t.common.back}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M19 12H5M5 12l7 7M5 12l7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </button>
+          <div>
+            <h1 className={styles.title}>Gotowe do importu</h1>
+            {aiLoading ? (
+              <p className={styles.subtitle} style={{ color: 'var(--accent-blue)' }}>
+                ✨ AI kategoryzuje...
+              </p>
+            ) : aiStatus.startsWith('ok:') ? (
+              <p className={styles.subtitle} style={{ color: '#30d158' }}>
+                ✓ AI poprawiło {aiStatus.slice(3)} kategorii
+              </p>
+            ) : aiStatus.startsWith('error:') ? (
+              <p className={styles.subtitle} style={{ color: '#ff453a' }}>
+                AI błąd: {aiStatus.slice(6)}
+              </p>
+            ) : aiStatus === 'nokey' ? (
+              <p className={styles.subtitle} style={{ color: 'var(--text-tertiary)' }}>
+                Kategoryzacja automatyczna
+              </p>
+            ) : aiStatus === 'none' ? (
+              <p className={styles.subtitle} style={{ color: 'var(--text-tertiary)' }}>
+                Wszystko skategoryzowane
+              </p>
+            ) : (
+              <p className={styles.subtitle} style={{ color: 'var(--text-tertiary)' }}>
+                Gotowe
+              </p>
+            )}
+          </div>
+          <div style={{ width: 36 }} />
+        </div>
+
+        {/* Big stat */}
+        <div className={styles.summaryStats}>
+          <p className={styles.summaryStatAmount}>{formatAmount(totalAmount)}</p>
+          <p className={styles.summaryStatLabel}>
+            {expenseCount} wydatków
+            {incomeCount > 0 && ` · ${incomeCount} przychodów`}
+            {internalCount > 0 && ` · ${internalCount} wewnętrznych`}
+          </p>
+        </div>
+
+        {/* Category breakdown */}
+        <div className={styles.breakdownList}>
+          {sortedBreakdown.map(([catId, { count, amount }]) => {
+            const cat = getCat(catId)
+            const pct = Math.round((count / expenseCount) * 100)
+            return (
+              <div key={catId} className={styles.breakdownRow}>
+                <div className={styles.breakdownIcon} style={{ background: cat.color + '22' }}>
+                  {cat.icon}
+                </div>
+                <div className={styles.breakdownInfo}>
+                  <div className={styles.breakdownMeta}>
+                    <span className={styles.breakdownName}>{cat.label}</span>
+                    <span className={styles.breakdownCount}>{count} · {pct}%</span>
+                  </div>
+                  <div className={styles.breakdownBar}>
+                    <div
+                      className={styles.breakdownFill}
+                      style={{
+                        width: `${(count / maxCount) * 100}%`,
+                        background: catId === 'other' ? 'var(--text-tertiary)' : cat.color,
+                      }}
+                    />
+                  </div>
+                </div>
+                <span className={styles.breakdownAmount}>{formatAmount(amount)}</span>
+              </div>
+            )
+          })}
+        </div>
+
+        {otherCount > 0 && !aiLoading && (
+          <p className={styles.otherHint}>
+            {otherCount === expenseCount
+              ? 'Nie rozpoznano żadnych kategorii — możesz przypisać je ręcznie.'
+              : `${otherCount} transakcji bez kategorii — możesz przypisać je ręcznie.`}
+          </p>
+        )}
+
+        {/* Footer */}
+        <div className={styles.summaryFooter}>
+          <button
+            className={styles.importBtn}
+            onClick={handleImport}
+            disabled={selectedCount === 0 || aiLoading}
+          >
+            {aiLoading ? '⏳ Kategoryzuję...' : `Importuj ${selectedCount} wydatków`}
+          </button>
+          <button className={styles.reviewBtn} onClick={() => setStep('preview')}>
+            Przejrzyj i edytuj kategorie
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   // ── Preview screen ───────────────────────────────────────────
-  const expenseCount  = transactions.filter((tx) => tx.isExpense && !tx.isInternal).length
-  const incomeCount   = transactions.filter((tx) => !tx.isExpense).length
-  const internalCount = transactions.filter((tx) => tx.isInternal).length
+  const expenseCountP  = transactions.filter((tx) => tx.isExpense && !tx.isInternal).length
+  const incomeCountP   = transactions.filter((tx) => !tx.isExpense).length
+  const internalCountP = transactions.filter((tx) => tx.isInternal).length
+
+  const visible = transactions
+    .map((tx, i) => ({ ...tx, _i: i }))
+    .filter((tx) => {
+      if (filterMode === 'expenses') return tx.isExpense && !tx.isInternal
+      if (filterMode === 'income')   return !tx.isExpense
+      if (filterMode === 'internal') return tx.isInternal
+      return true
+    })
+
+  const toggleAll = (val) => {
+    const next = { ...selected }
+    visible.forEach((tx) => {
+      if (tx.isExpense && !tx.isInternal) next[tx._i] = val
+    })
+    setSelected(next)
+  }
 
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <button className="back-home-btn" onClick={() => setStep('upload')} aria-label={t.common.back}>
+        <button className="back-home-btn" onClick={() => setStep('summary')} aria-label={t.common.back}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
             <path d="M19 12H5M5 12l7 7M5 12l7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
@@ -273,7 +400,7 @@ export default function Import() {
           ) : aiStatus === 'none' ? (
             <p className={styles.subtitle} style={{ color: 'var(--text-tertiary)' }}>AI: brak transakcji "inne" do kategoryzacji</p>
           ) : aiStatus === 'nokey' ? (
-            <p className={styles.subtitle}>{t.import.previewSub} · <span style={{ color: 'var(--text-tertiary)' }}>bez AI (brak klucza)</span></p>
+            <p className={styles.subtitle} style={{ color: 'var(--text-tertiary)' }}>Tylko dopasowanie słów kluczowych</p>
           ) : (
             <p className={styles.subtitle}>{t.import.previewSub}</p>
           )}
@@ -281,12 +408,11 @@ export default function Import() {
         <div style={{ width: 36 }} />
       </div>
 
-      {/* Filter tabs */}
       <div className={styles.filterTabs}>
         {[
-          { id: 'expenses', label: t.import.tabExpenses(expenseCount) },
-          { id: 'income',   label: t.import.tabIncome(incomeCount) },
-          ...(internalCount > 0 ? [{ id: 'internal', label: t.import.tabInternal(internalCount) }] : []),
+          { id: 'expenses', label: t.import.tabExpenses(expenseCountP) },
+          { id: 'income',   label: t.import.tabIncome(incomeCountP) },
+          ...(internalCountP > 0 ? [{ id: 'internal', label: t.import.tabInternal(internalCountP) }] : []),
           { id: 'all',      label: t.import.tabAll(transactions.length) },
         ].map((f) => (
           <button
@@ -299,7 +425,6 @@ export default function Import() {
         ))}
       </div>
 
-      {/* Select all / Deselect all */}
       <div className={styles.bulkRow}>
         <span className={styles.bulkCount}>{t.import.selectedCount(selectedCount)}</span>
         <div className={styles.bulkBtns}>
@@ -308,7 +433,6 @@ export default function Import() {
         </div>
       </div>
 
-      {/* Transaction list */}
       <div className={styles.list}>
         {visible.length === 0 ? (
           <div className={styles.empty}>
@@ -379,7 +503,6 @@ export default function Import() {
         )}
       </div>
 
-      {/* Import button */}
       <div className={styles.footer}>
         <button
           className={styles.importBtn}
