@@ -195,12 +195,13 @@ export default function Expenses() {
                 <p className={styles.groupTotal}>-{formatAmount(group.total)}</p>
               </div>
               <div className={styles.groupItems}>
-                {group.items.map((e) => {
+                {group.items.map((e, idx) => {
                   const cat = getCat(e.category)
                   return (
                     <div
                       key={e.id}
                       className={styles.expenseRow}
+                      style={{ '--i': Math.min(idx, 8) }}
                       onClick={() => setSwipedId(swipedId === e.id ? null : e.id)}
                     >
                       <div className={styles.expenseCat} style={{ background: cat.color + '22' }}>

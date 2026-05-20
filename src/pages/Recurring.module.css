@@ -187,6 +187,8 @@
   padding: 14px 16px;
   border-bottom: 0.5px solid var(--separator);
   transition: opacity 0.3s;
+  animation: itemIn 0.25s ease both;
+  animation-delay: calc(var(--i, 0) * 50ms);
 }
 
 .item:last-child { border-bottom: none; }

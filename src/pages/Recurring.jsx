@@ -128,11 +128,11 @@ export default function Recurring() {
           </div>
         ) : (
           <div className={styles.items}>
-            {recurring.map((r) => {
+            {recurring.map((r, i) => {
               const monthAmount = r.frequency === 'yearly' ? r.amount / 12
                 : r.frequency === 'weekly' ? r.amount * 4.33 : r.amount
               return (
-                <div key={r.id} className={`${styles.item} ${!r.active ? styles.itemDisabled : ''}`}>
+                <div key={r.id} className={`${styles.item} ${!r.active ? styles.itemDisabled : ''}`} style={{ '--i': Math.min(i, 8) }}>
                   <div className={styles.itemIcon}>{r.icon || '💳'}</div>
                   <div className={styles.itemInfo}>
                     <p className={styles.itemName}>{r.name}</p>

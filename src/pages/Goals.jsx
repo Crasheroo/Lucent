@@ -239,7 +239,7 @@ export default function Goals() {
         </div>
       ) : (
         <div className={styles.goalsList}>
-          {goals.map((goal) => {
+          {goals.map((goal, i) => {
             const remaining = goal.targetAmount - goal.currentAmount
             const pct = goal.targetAmount > 0 ? Math.min((goal.currentAmount / goal.targetAmount) * 100, 100) : 0
             const monthsNeeded = monthlyCapacity > 0 ? remaining / monthlyCapacity : Infinity
@@ -256,7 +256,7 @@ export default function Goals() {
             }
 
             return (
-              <div key={goal.id} className={styles.goalCard}>
+              <div key={goal.id} className={styles.goalCard} style={{ '--i': Math.min(i, 6) }}>
                 <div className={styles.goalHeader}>
                   <div className={styles.goalIconWrap} style={{ background: goal.color + '22' }}>
                     <span className={styles.goalIcon}>{goal.icon}</span>

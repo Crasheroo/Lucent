@@ -203,7 +203,7 @@ button:focus-visible {
 
 /* Animations */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -217,7 +217,17 @@ button:focus-visible {
   to { opacity: 1; transform: scale(1); }
 }
 
-.animate-fadeIn { animation: fadeIn 0.28s ease forwards; }
+@keyframes barIn {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+@keyframes itemIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fadeIn { animation: fadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 
 .back-home-btn {
   width: 36px;

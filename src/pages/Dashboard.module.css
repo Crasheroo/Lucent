@@ -76,6 +76,8 @@
   height: 100%;
   border-radius: var(--border-radius-full);
   transition: width 0.6s ease, background 0.3s ease;
+  transform-origin: left;
+  animation: barIn 0.7s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 .balanceMeta {
@@ -390,6 +392,8 @@
   border-radius: 3px;
   transition: width 0.4s ease;
   min-width: 4px;
+  transform-origin: left;
+  animation: barIn 0.65s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 .goalWidgetCapacity {
