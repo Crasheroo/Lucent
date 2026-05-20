@@ -68,20 +68,20 @@ Zwróć TYLKO tablicę JSON:
 // Discover which model is actually available for this API key — cached per key
 const _modelCache = {}
 
-async function discoverModel(apiKey) {
+async function discoverModel(apiKey, signal) {
   if (_modelCache[apiKey]) return _modelCache[apiKey]
 
   for (const version of ['v1beta', 'v1']) {
     try {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/${version}/models?key=${apiKey}`
+        `https://generativelanguage.googleapis.com/${version}/models?key=${apiKey}`,
+        { signal }
       )
       if (!res.ok) continue
       const { models = [] } = await res.json()
       const usable = models
         .filter(m => m.supportedGenerationMethods?.includes('generateContent'))
         .filter(m => !m.name.includes('embedding') && !m.name.includes('aqa') && !m.name.includes('vision'))
-        // prefer flash models (faster, cheaper quota)
         .sort((a, b) => {
           const score = n => n.includes('flash') ? (n.includes('2') ? 3 : 2) : 1
           return score(b.name) - score(a.name)
@@ -91,13 +91,15 @@ async function discoverModel(apiKey) {
         _modelCache[apiKey] = chosen
         return chosen
       }
-    } catch { /* try next version */ }
+    } catch (e) {
+      if (e?.name === 'AbortError') throw e
+    }
   }
   throw new Error('Brak dostępnych modeli Gemini dla tego klucza API')
 }
 
-async function callGemini(items, apiKey, attempt = 0) {
-  const { version, name } = await discoverModel(apiKey)
+async function callGemini(items, apiKey, signal, attempt = 0) {
+  const { version, name } = await discoverModel(apiKey, signal)
   const res = await fetch(
     `https://generativelanguage.googleapis.com/${version}/models/${name}:generateContent?key=${apiKey}`,
     {
@@ -107,26 +109,24 @@ async function callGemini(items, apiKey, attempt = 0) {
         contents: [{ parts: [{ text: buildPrompt(items) }] }],
         generationConfig: { temperature: 0, maxOutputTokens: 8192 },
       }),
+      signal,
     }
   )
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
     const status = res.status
     const msg = err?.error?.message || err?.error?.status || `HTTP ${status}`
-    // Quota exhausted with hard limit:0 — retrying won't help
     if (msg.includes('limit: 0')) {
       throw new Error('Limit API = 0. Upewnij się że klucz pochodzi z aistudio.google.com i projekt ma włączone Gemini API')
     }
-    // Retry on 429 (rate limit) and 503 (overloaded) — up to 3 attempts
     if ((status === 429 || status === 503) && attempt < 3) {
       await new Promise(r => setTimeout(r, 1500 * 2 ** attempt))
-      return callGemini(items, apiKey, attempt + 1)
+      return callGemini(items, apiKey, signal, attempt + 1)
     }
     throw new Error(msg)
   }
   const data = await res.json()
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text || ''
-  // Strip markdown code fences if present, then extract JSON array
   const stripped = text.replace(/```(?:json)?/gi, '').replace(/```/g, '')
   const match = stripped.match(/\[[\s\S]*\]/)
   if (!match) throw new Error(`Nieoczekiwana odpowiedź modelu: ${text.slice(0, 120)}`)
@@ -150,6 +150,20 @@ async function callGemini(items, apiKey, attempt = 0) {
 export async function aiCategorizeTransactions(transactions, apiKey) {
   if (!apiKey?.trim() || !transactions.length) return { cats: {}, newCats: [] }
 
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 30_000)
+
+  try {
+    return await _runCategorization(transactions, apiKey, controller.signal)
+  } catch (e) {
+    if (e?.name === 'AbortError') throw new Error('Przekroczono limit czasu kategoryzacji AI (30s)')
+    throw e
+  } finally {
+    clearTimeout(timeoutId)
+  }
+}
+
+async function _runCategorization(transactions, apiKey, signal) {
   const toProcess = transactions
     .map((tx, i) => ({ i, tx }))
     .filter(({ tx }) => tx.category === 'other' && tx.isExpense && !tx.isInternal)
@@ -166,7 +180,7 @@ export async function aiCategorizeTransactions(transactions, apiKey) {
     const chunk = toProcess.slice(offset, offset + CHUNK)
     const items = chunk.map(({ tx }, ci) => ({ id: ci, desc: tx.description, amt: tx.amount }))
 
-    const parsed = await callGemini(items, apiKey)
+    const parsed = await callGemini(items, apiKey, signal)
     parsed.forEach(r => {
       if (r.id < 0 || r.id >= chunk.length) return
       const txIdx = chunk[r.id].i
@@ -176,7 +190,6 @@ export async function aiCategorizeTransactions(transactions, apiKey) {
       if (standard) {
         cats[txIdx] = standard
       } else if (raw) {
-        // AI returned a custom Polish category name
         const slug = slugify(raw)
         if (!newCatsMap[slug]) {
           newCatsMap[slug] = {

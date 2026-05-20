@@ -20,7 +20,7 @@ const useStore = create(
       addExpense: (expense) =>
         set((s) => ({
           expenses: [
-            { ...expense, id: Date.now().toString(), date: expense.date || new Date().toISOString() },
+            { ...expense, id: crypto.randomUUID(), date: expense.date || new Date().toISOString() },
             ...s.expenses,
           ],
         })),
@@ -37,7 +37,7 @@ const useStore = create(
       addIncome: (income) =>
         set((s) => ({
           incomes: [
-            { ...income, id: Date.now().toString(), date: income.date || new Date().toISOString() },
+            { ...income, id: crypto.randomUUID(), date: income.date || new Date().toISOString() },
             ...s.incomes,
           ],
         })),
@@ -49,7 +49,7 @@ const useStore = create(
       addRecurring: (item) =>
         set((s) => ({
           recurring: [
-            { ...item, id: Date.now().toString(), active: true },
+            { ...item, id: crypto.randomUUID(), active: true },
             ...s.recurring,
           ],
         })),
@@ -126,7 +126,7 @@ const useStore = create(
       addGoal: (goal) =>
         set((s) => ({
           goals: [
-            { ...goal, id: Date.now().toString(), currentAmount: goal.currentAmount || 0, createdAt: new Date().toISOString() },
+            { ...goal, id: crypto.randomUUID(), currentAmount: goal.currentAmount || 0, createdAt: new Date().toISOString() },
             ...s.goals,
           ],
         })),

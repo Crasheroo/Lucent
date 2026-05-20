@@ -78,7 +78,7 @@ export default function MonthlyHistory() {
         diffPct: catAvg[c.id] > 0 ? ((selected.byCategory[c.id] - catAvg[c.id]) / catAvg[c.id]) * 100 : 0,
       }))
       .sort((a, b) => b.amount - a.amount)
-  }, [selected, allCategories, catAvg])
+  }, [selected, customCategories, catAvg])
 
   const unnecessaryItems = useMemo(() =>
     selectedCats.filter(c => DISCRETIONARY.has(c.id) && c.diffPct > 20 && monthlyData.length > 1),

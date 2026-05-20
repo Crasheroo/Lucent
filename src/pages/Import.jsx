@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react'
+import React, { useState, useRef, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useStore from '../store/useStore.js'
 import { CATEGORIES, formatDate } from '../utils/constants.js'
@@ -28,6 +28,8 @@ export default function Import() {
   const [importedCount, setImportedCount] = useState(0)
   const [skippedCount, setSkippedCount] = useState(0)
   const [importedRange, setImportedRange] = useState(null)
+  const mountedRef = useRef(true)
+  useEffect(() => () => { mountedRef.current = false }, [])
 
   const runAi = async (parsed, apiKey) => {
     const otherCount = parsed.filter(tx => tx.category === 'other' && tx.isExpense && !tx.isInternal).length
@@ -35,6 +37,7 @@ export default function Import() {
     setAiStatus(`loading:${otherCount}`)
     try {
       const { cats: aiCats, newCats, __none } = await aiCategorizeTransactions(parsed, apiKey)
+      if (!mountedRef.current) return
       if (__none) {
         setAiStatus('none')
       } else {
@@ -47,6 +50,7 @@ export default function Import() {
         setAiStatus(`ok:${count}`)
       }
     } catch (e) {
+      if (!mountedRef.current) return
       setAiStatus(`error:${e?.message || 'Błąd API'}`)
     }
     setAiLoading(false)
@@ -301,7 +305,7 @@ export default function Import() {
         <div className={styles.breakdownList}>
           {sortedBreakdown.map(([catId, { count, amount }]) => {
             const cat = getCat(catId)
-            const pct = Math.round((count / expenseCount) * 100)
+            const pct = expenseCount > 0 ? Math.round((count / expenseCount) * 100) : 0
             return (
               <div key={catId} className={styles.breakdownRow}>
                 <div className={styles.breakdownIcon} style={{ background: cat.color + '22' }}>

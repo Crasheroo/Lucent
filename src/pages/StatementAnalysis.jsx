@@ -51,8 +51,9 @@ export default function StatementAnalysis() {
 
   const { startDate, endDate } = useMemo(() => {
     if (range === 'custom' && customFrom && customTo) {
-      const s = new Date(customFrom); s.setHours(0, 0, 0, 0)
-      const e = new Date(customTo);   e.setHours(23, 59, 59, 999)
+      const [from, to] = customFrom <= customTo ? [customFrom, customTo] : [customTo, customFrom]
+      const s = new Date(from); s.setHours(0, 0, 0, 0)
+      const e = new Date(to);   e.setHours(23, 59, 59, 999)
       return { startDate: s, endDate: e }
     }
     const e = new Date(); e.setHours(23, 59, 59, 999)

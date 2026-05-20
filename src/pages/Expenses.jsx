@@ -82,7 +82,7 @@ export default function Expenses() {
       })()
       return matchesSearch && matchesCat && matchesMonth
     })
-  }, [expenses, search, filterCat, filterMonth])
+  }, [expenses, search, filterCat, filterMonth, payPeriod.start.getTime(), payPeriod.end.getTime()])
 
   const groupedByDate = useMemo(() => {
     const groups = {}
