@@ -199,7 +199,7 @@ function parseSmartCSV(lines) {
         const dateIso = parseDate(clean(cols[iDate]))
         if (!dateIso) continue
         const date = new Date(dateIso)
-        if (isNaN(date.getTime())) continue
+        if (isNaN(date.getTime()) || !isReasonableDate(date)) continue
         const amount = parseAmount(clean(cols[iAmt]))
         if (amount === null || amount === 0) continue
         const rawDesc = iDesc >= 0 ? clean(cols[iDesc]) : ''
@@ -298,7 +298,7 @@ function parseMbank(lines) {
     const amount    = parseAmount(clean(cols[iAmt] || ''))
     if (amount === null || amount === 0) continue
     const date = new Date(dateStr)
-    if (isNaN(date.getTime())) continue
+    if (isNaN(date.getTime()) || !isReasonableDate(date)) continue
 
     // "Tytuł" has the merchant/purpose; "Opis operacji" is just the operation type
     // ("ZAKUP PRZY UŻYCIU KARTY", "PRZELEW INTERNETOWY", etc.) — not useful for naming.
@@ -343,6 +343,14 @@ function parseMbank(lines) {
     })
   }
   return result.length > 0 ? result : null
+}
+
+// ── Date sanity check ─────────────────────────────────────────
+const _tenYearsAgo = new Date(new Date().getFullYear() - 10, 0, 1).getTime()
+const _tomorrow    = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 1).getTime()
+function isReasonableDate(d) {
+  const t = d.getTime()
+  return t >= _tenYearsAgo && t <= _tomorrow
 }
 
 // ── Entry point ───────────────────────────────────────────────

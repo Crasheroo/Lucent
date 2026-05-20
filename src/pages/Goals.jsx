@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useStore from '../store/useStore.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
+import UndoToast from '../components/UndoToast.jsx'
 import styles from './Goals.module.css'
 
 const GOAL_ICONS = ['🚗', '🏠', '✈️', '💻', '📱', '💍', '🎓', '🌴', '🎯', '💰', '🏋️', '🎸', '⛵', '🏕️', '🐶']
@@ -26,6 +27,11 @@ export default function Goals() {
   const [showForm, setShowForm] = useState(false)
   const [depositGoalId, setDepositGoalId] = useState(null)
   const [depositAmount, setDepositAmount] = useState('')
+  const [pendingDelete, setPendingDelete] = useState(null)
+
+  const handleDeleteWithUndo = useCallback((goal) => setPendingDelete(goal), [])
+  const confirmDelete = useCallback(() => { if (pendingDelete) deleteGoal(pendingDelete.id); setPendingDelete(null) }, [pendingDelete, deleteGoal])
+  const cancelDelete  = useCallback(() => setPendingDelete(null), [])
 
   const [name, setName] = useState('')
   const [targetAmount, setTargetAmount] = useState('')
@@ -263,7 +269,7 @@ export default function Goals() {
                       <span>{formatAmount(goal.targetAmount)}</span>
                     </p>
                   </div>
-                  <button className={styles.deleteGoalBtn} onClick={() => deleteGoal(goal.id)}>✕</button>
+                  <button className={styles.deleteGoalBtn} onClick={() => handleDeleteWithUndo(goal)}>✕</button>
                 </div>
 
                 <div className={styles.progressTrack}>
@@ -379,6 +385,14 @@ export default function Goals() {
             )}
           </div>
         </div>
+      )}
+
+      {pendingDelete && (
+        <UndoToast
+          message={`Usunięto cel: ${pendingDelete.icon} ${pendingDelete.name}`}
+          onUndo={cancelDelete}
+          onDismiss={confirmDelete}
+        />
       )}
     </div>
   )

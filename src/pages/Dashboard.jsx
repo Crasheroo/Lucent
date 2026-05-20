@@ -12,7 +12,7 @@ import styles from './Dashboard.module.css'
 export default function Dashboard() {
   const navigate = useNavigate()
   const { profile, expenses, recurring, goals, monthlySalaries, customCategories,
-          categoryBudgets, getCurrentMonthExpenses, getMonthlyRecurringTotal,
+          categoryBudgets, getMonthlyRecurringTotal,
           getSalaryForMonth, setMonthlySalary, addToGoal, settings } = useStore()
   const t = useTranslation()
   const fmt = useFormatCurrency()

@@ -1,8 +1,9 @@
-import React, { useState } from 'react'
+import React, { useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useStore from '../store/useStore.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
+import UndoToast from '../components/UndoToast.jsx'
 import styles from './Recurring.module.css'
 
 const RECURRING_ICONS = [
@@ -20,6 +21,11 @@ export default function Recurring() {
   const [frequency, setFrequency] = useState('monthly')
   const [icon, setIcon] = useState('🏠')
   const [error, setError] = useState('')
+  const [pendingDelete, setPendingDelete] = useState(null)
+
+  const handleDeleteWithUndo = useCallback((r) => setPendingDelete(r), [])
+  const confirmDelete = useCallback(() => { if (pendingDelete) deleteRecurring(pendingDelete.id); setPendingDelete(null) }, [pendingDelete, deleteRecurring])
+  const cancelDelete  = useCallback(() => setPendingDelete(null), [])
 
   const monthlyTotal = getMonthlyRecurringTotal()
   const yearlyTotal = monthlyTotal * 12
@@ -147,7 +153,7 @@ export default function Recurring() {
                       </button>
                       <button
                         className={styles.deleteItemBtn}
-                        onClick={() => deleteRecurring(r.id)}
+                        onClick={() => handleDeleteWithUndo(r)}
                       >
                         {t.common.delete}
                       </button>
@@ -159,6 +165,14 @@ export default function Recurring() {
           </div>
         )}
       </div>
+
+      {pendingDelete && (
+        <UndoToast
+          message={`Usunięto: ${pendingDelete.icon || '💳'} ${pendingDelete.name}`}
+          onUndo={cancelDelete}
+          onDismiss={confirmDelete}
+        />
+      )}
     </div>
   )
 }
