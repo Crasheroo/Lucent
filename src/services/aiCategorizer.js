@@ -39,30 +39,11 @@ function resolveStandardCat(raw) {
 }
 
 function buildPrompt(items) {
-  return `Kategoryzuj polskie transakcje bankowe. Każda ma opis i kwotę.
-
-Standardowe kategorie (użyj angielskiego ID jeśli pasuje):
-- food: zakupy spożywcze (Biedronka, Lidl, Carrefour, Żabka, Dino itp.)
-- restaurants: restauracje, kawiarnie, fast food, dostawy jedzenia (Pyszne.pl, Wolt, Glovo)
-- transport: paliwo, parking, autostrady, PKP, Uber, Bolt, loty, komunikacja miejska
-- entertainment: kino, gry Steam/PlayStation, bilety na wydarzenia, serwisy skinów CS:GO
-- subscriptions: Netflix, Spotify, Apple, Google, Microsoft, Adobe, subskrypcje cyfrowe
-- shopping: odzież, elektronika, Allegro, Amazon, sklepy non-food, sklepy internetowe
-- health: apteka, lekarz, szpital, drogeria, weterynarz, sklep zoologiczny
-- utilities: czynsz, media, prąd, gaz, internet, telefon, ZUS, podatki, ubezpieczenie
-- fitness: siłownia, basen, klub sportowy, MultiSport
-- education: szkoła, kursy, uczelnia, Udemy, szkolenia
-- travel: hotel, Airbnb, biuro podróży, rezerwacje
-- other: przelewy do osób prywatnych (imię + nazwisko), wypłaty gotówki, nieznane
-
-Zasada: jeśli opis to imię i nazwisko osoby (np. "Jan Kowalski", "ANNA NOWAK") → zawsze "other".
-Jeśli żadna kategoria nie pasuje, zwróć krótką nazwę po polsku (max 2 słowa, np. "Zwierzęta", "Kryptowaluty"). Nie używaj "other" gdy jest lepszy pomysł.
-
-Transakcje:
+  return `Kategoryzuj transakcje bankowe. Odpowiedź TYLKO JSON.
+Kategorie: food(sklep spożywczy/Biedronka/Lidl), restaurants(restauracje/Wolt/Pyszne), transport(paliwo/PKP/Uber/parking), entertainment(kino/gry/bilety), subscriptions(Netflix/Spotify/Adobe/subskrypcje), shopping(Allegro/odzież/elektronika), health(apteka/lekarz/drogeria), utilities(czynsz/prąd/telefon/ZUS), fitness(siłownia/sport), education(kursy/szkoła), travel(hotel/lot), other(przelew do osoby/imię+nazwisko)
+Nieznana→polska nazwa max 2 słowa. Imię+Nazwisko→"other".
 ${JSON.stringify(items)}
-
-Zwróć TYLKO tablicę JSON:
-[{"id":0,"cat":"food"},{"id":1,"cat":"other"},{"id":2,"cat":"Zwierzęta"},...]`
+Format: [{"id":0,"cat":"food"},...]`
 }
 
 // Discover which model is actually available for this API key — cached per key
@@ -107,7 +88,7 @@ async function callGemini(items, apiKey, signal, attempt = 0) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: buildPrompt(items) }] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 8192 },
+        generationConfig: { temperature: 0, maxOutputTokens: 512 },
       }),
       signal,
     }
@@ -137,24 +118,14 @@ async function callGemini(items, apiKey, signal, attempt = 0) {
   }
 }
 
-/**
- * Categorise transactions whose category is 'other' using Gemini.
- * AI maps to standard categories when possible, or returns a Polish name
- * which becomes a new custom category.
- *
- * Returns {
- *   cats:    { originalIndex: categoryId },
- *   newCats: [{ id, label, icon, color }]
- * }
- */
-export async function aiCategorizeTransactions(transactions, apiKey) {
-  if (!apiKey?.trim() || !transactions.length) return { cats: {}, newCats: [] }
+export async function aiCategorizeTransactions(transactions, apiKey, merchantCache = {}) {
+  if (!apiKey?.trim() || !transactions.length) return { cats: {}, newCats: [], cacheUpdates: {} }
 
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), 30_000)
 
   try {
-    return await _runCategorization(transactions, apiKey, controller.signal)
+    return await _runCategorization(transactions, apiKey, controller.signal, merchantCache)
   } catch (e) {
     if (e?.name === 'AbortError') throw new Error('Przekroczono limit czasu kategoryzacji AI (30s)')
     throw e
@@ -163,32 +134,55 @@ export async function aiCategorizeTransactions(transactions, apiKey) {
   }
 }
 
-async function _runCategorization(transactions, apiKey, signal) {
+async function _runCategorization(transactions, apiKey, signal, merchantCache = {}) {
   const toProcess = transactions
     .map((tx, i) => ({ i, tx }))
     .filter(({ tx }) => tx.category === 'other' && tx.isExpense && !tx.isInternal)
 
-  if (!toProcess.length) return { cats: {}, newCats: [], __none: true }
+  if (!toProcess.length) return { cats: {}, newCats: [], cacheUpdates: {}, __none: true }
 
   const cats = {}
   const newCatsMap = {}
+  const cacheUpdates = {}
   let iconIdx = 0
   let colorIdx = 0
-  const CHUNK = 40
 
-  for (let offset = 0; offset < toProcess.length; offset += CHUNK) {
-    const chunk = toProcess.slice(offset, offset + CHUNK)
-    const items = chunk.map(({ tx }, ci) => ({ id: ci, desc: tx.description, amt: tx.amount }))
+  // Pre-apply merchant cache — skip AI for known merchants
+  const remaining = []
+  for (const entry of toProcess) {
+    const key = (entry.tx.description || '').toLowerCase().trim()
+    if (merchantCache[key]) {
+      cats[entry.i] = merchantCache[key]
+    } else {
+      remaining.push({ ...entry, key })
+    }
+  }
+
+  if (!remaining.length) return { cats, newCats: [], cacheUpdates, __none: true }
+
+  // Deduplicate: group by normalized description, send only unique ones to AI
+  const descMap = {}
+  for (const entry of remaining) {
+    if (!descMap[entry.key]) descMap[entry.key] = { tx: entry.tx, indices: [] }
+    descMap[entry.key].indices.push(entry.i)
+  }
+  const unique = Object.entries(descMap)
+
+  const CHUNK = 40
+  for (let offset = 0; offset < unique.length; offset += CHUNK) {
+    const chunk = unique.slice(offset, offset + CHUNK)
+    const items = chunk.map(([, { tx }], ci) => ({ id: ci, d: tx.description }))
 
     const parsed = await callGemini(items, apiKey, signal)
     parsed.forEach(r => {
       if (r.id < 0 || r.id >= chunk.length) return
-      const txIdx = chunk[r.id].i
+      const [key, { indices }] = chunk[r.id]
       const raw = (r.cat || r.category || r.kategoria || '').trim()
       const standard = resolveStandardCat(raw)
 
+      let catId
       if (standard) {
-        cats[txIdx] = standard
+        catId = standard
       } else if (raw) {
         const slug = slugify(raw)
         if (!newCatsMap[slug]) {
@@ -199,12 +193,15 @@ async function _runCategorization(transactions, apiKey, signal) {
             color: AI_CAT_COLORS[colorIdx++ % AI_CAT_COLORS.length],
           }
         }
-        cats[txIdx] = slug
+        catId = slug
       } else {
-        cats[txIdx] = 'other'
+        catId = 'other'
       }
+
+      for (const txIdx of indices) cats[txIdx] = catId
+      cacheUpdates[key] = catId
     })
   }
 
-  return { cats, newCats: Object.values(newCatsMap) }
+  return { cats, newCats: Object.values(newCatsMap), cacheUpdates }
 }
