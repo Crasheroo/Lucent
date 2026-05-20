@@ -65,9 +65,12 @@ Zwróć TYLKO tablicę JSON:
 [{"id":0,"cat":"food"},{"id":1,"cat":"other"},{"id":2,"cat":"Zwierzęta"},...]`
 }
 
-async function callGemini(items, apiKey) {
+const MODELS = ['gemini-2.0-flash', 'gemini-1.5-flash']
+
+async function callGemini(items, apiKey, attempt = 0) {
+  const model = MODELS[Math.min(Math.floor(attempt / 2), MODELS.length - 1)]
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -79,7 +82,13 @@ async function callGemini(items, apiKey) {
   )
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    const msg = err?.error?.message || err?.error?.status || `HTTP ${res.status}`
+    const status = res.status
+    const msg = err?.error?.message || err?.error?.status || `HTTP ${status}`
+    // Retry on 429 (rate limit) and 503 (overloaded) — up to 4 attempts
+    if ((status === 429 || status === 503) && attempt < 3) {
+      await new Promise(r => setTimeout(r, 1500 * 2 ** attempt))
+      return callGemini(items, apiKey, attempt + 1)
+    }
     throw new Error(msg)
   }
   const data = await res.json()
