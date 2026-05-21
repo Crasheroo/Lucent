@@ -112,6 +112,15 @@ const useStore = create(
           return { categoryBudgets: next }
         }),
 
+      // === STREAK ===
+      streak: {
+        count: 0,
+        longest: 0,
+        lastCheckedDate: null, // 'YYYY-MM-DD' of last day we advanced the counter
+      },
+      updateStreak: (data) =>
+        set((s) => ({ streak: { ...s.streak, ...data } })),
+
       // === MERCHANT CACHE ===
       merchantCache: {},
       updateMerchantCache: (entries) =>
@@ -159,6 +168,7 @@ const useStore = create(
         categoryBudgets: {},
         customCategories: [],
         merchantCache: {},
+        streak: { count: 0, longest: 0, lastCheckedDate: null },
         user: null,
         syncing: false,
       }),

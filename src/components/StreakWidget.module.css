@@ -1,0 +1,117 @@
+.widget {
+  margin: 0 16px 16px;
+  background: var(--bg-secondary);
+  border-radius: var(--border-radius-lg);
+  border: 0.5px solid var(--separator);
+  padding: 16px;
+  animation: itemIn 0.3s ease both;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ── Flame ───────────────────────────────────────────────── */
+.flame {
+  font-size: 40px;
+  line-height: 1;
+  display: block;
+  transition: filter 0.4s ease;
+}
+
+.flameAlive {
+  animation: flamePulse 2s ease-in-out infinite;
+  filter: drop-shadow(0 0 10px rgba(255, 107, 53, 0.55));
+}
+
+.flameDead {
+  filter: grayscale(1) opacity(0.35);
+}
+
+@keyframes flamePulse {
+  0%, 100% { transform: scale(1) rotate(-4deg); }
+  50%       { transform: scale(1.12) rotate(4deg); }
+}
+
+/* ── Counter ─────────────────────────────────────────────── */
+.count {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1;
+  color: var(--text-primary);
+}
+
+.countLabel {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* ── Record ──────────────────────────────────────────────── */
+.record {
+  text-align: right;
+}
+
+.recordValue {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  line-height: 1;
+}
+
+.recordLabel {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* ── Progress ────────────────────────────────────────────── */
+.bottom {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 0.5px solid var(--separator);
+}
+
+.barLabels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.barLimit {
+  color: var(--text-tertiary);
+}
+
+.barTrack {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  border-radius: 3px;
+  transform-origin: left;
+  animation: barIn 0.65s cubic-bezier(0.4, 0, 0.2, 1) both;
+  transition: width 0.4s ease, background 0.3s ease;
+}
+
+.status {
+  font-size: 13px;
+  margin-top: 8px;
+  line-height: 1.4;
+}
