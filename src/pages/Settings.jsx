@@ -6,6 +6,7 @@ import { version } from '../../package.json'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
 import { supabase, isSupabaseConfigured } from '../services/supabase.js'
 import { useTranslation } from '../hooks/useTranslation.js'
+import { isNative, requestNotificationPermission, scheduleDailyReminder, cancelDailyReminder } from '../services/notifications.js'
 import styles from './Settings.module.css'
 
 const SUPABASE_ERRORS = {
@@ -41,6 +42,27 @@ export default function Settings() {
   const language = settings?.language || 'pl'
   const currency = settings?.currency || 'PLN'
   const formatAmount = useFormatCurrency()
+
+  const dailyReminder = settings?.dailyReminder ?? false
+  const reminderTime = settings?.reminderTime || '21:00'
+
+  const handleReminderToggle = async () => {
+    if (!dailyReminder) {
+      const granted = await requestNotificationPermission()
+      if (!granted) return
+      setSettings({ dailyReminder: true })
+      scheduleDailyReminder(reminderTime, language)
+    } else {
+      setSettings({ dailyReminder: false })
+      cancelDailyReminder()
+    }
+  }
+
+  const handleReminderTimeChange = (e) => {
+    const time = e.target.value
+    setSettings({ reminderTime: time })
+    if (dailyReminder) scheduleDailyReminder(time, language)
+  }
 
   const geminiKey = settings?.geminiApiKey || ''
   const [geminiInput, setGeminiInput] = useState(geminiKey)
@@ -482,6 +504,48 @@ export default function Settings() {
           </div>
         </div>
       </div>
+
+      {/* Powiadomienia — tylko natywna app */}
+      {isNative() && (
+        <div className={styles.section}>
+          <p className={styles.sectionLabel}>Powiadomienia</p>
+          <div className={styles.group}>
+            <div className={styles.row}>
+              <div className={styles.rowLeft}>
+                <p className={styles.rowTitle}>Dzienny przypomnik</p>
+                <p className={styles.rowSub}>
+                  {dailyReminder ? `Codziennie o ${reminderTime}` : 'Wyłączone'}
+                </p>
+              </div>
+              <button
+                className={`${styles.switchTrack} ${dailyReminder ? styles.switchOn : ''}`}
+                onClick={handleReminderToggle}
+                role="switch"
+                aria-checked={dailyReminder}
+              >
+                <span className={styles.switchThumb} />
+              </button>
+            </div>
+            {dailyReminder && (
+              <>
+                <div className={styles.rowSeparator} />
+                <div className={styles.row}>
+                  <p className={styles.rowTitle}>Godzina</p>
+                  <input
+                    type="time"
+                    className={styles.timeInput}
+                    value={reminderTime}
+                    onChange={handleReminderTimeChange}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+          <p className={styles.sectionNote}>
+            Subtelne przypomnienie, żeby zapisać wydatki z dnia.
+          </p>
+        </div>
+      )}
 
       {/* Własne kategorie */}
       <div className={styles.section}>

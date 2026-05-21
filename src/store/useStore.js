@@ -96,6 +96,8 @@ const useStore = create(
         accent: '#0a84ff',
         language: 'pl',
         currency: 'PLN',
+        dailyReminder: false,
+        reminderTime: '21:00',
       },
       setSettings: (data) =>
         set((s) => ({ settings: { ...s.settings, ...data } })),
