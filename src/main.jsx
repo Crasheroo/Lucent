@@ -9,7 +9,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   </React.StrictMode>,
 )
 
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && !import.meta.env.VITE_CAPACITOR) {
   window.addEventListener('load', () => {
     const swPath = import.meta.env.PROD ? '/Lucent/sw.js' : '/sw.js'
     navigator.serviceWorker.register(swPath).catch(() => {})
