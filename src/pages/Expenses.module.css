@@ -406,3 +406,34 @@
   transition: opacity 0.15s;
 }
 .emptyAction:active { opacity: 0.8; }
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (min-width: 768px) {
+  .header {
+    padding: 24px 24px 16px;
+  }
+
+  .searchWrap {
+    padding: 0 24px 10px;
+  }
+
+  .monthToggleRow {
+    padding: 0 24px 12px;
+  }
+
+  .filters {
+    padding: 0 24px 8px;
+  }
+
+  .summary {
+    padding: 0 24px;
+  }
+
+  .list {
+    padding: 0 24px;
+  }
+
+  .editSheet {
+    padding: 20px 24px calc(16px + env(safe-area-inset-bottom));
+  }
+}

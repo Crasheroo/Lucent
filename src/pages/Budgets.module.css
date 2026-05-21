@@ -322,3 +322,31 @@
   padding: 16px 24px 0;
   line-height: 1.5;
 }
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (min-width: 768px) {
+  .header {
+    padding: 24px 24px 16px;
+  }
+
+  .overviewCard {
+    margin: 0 20px 20px;
+  }
+
+  .section {
+    padding: 0 20px;
+    margin-bottom: 8px;
+  }
+
+  .catCard {
+    display: inline-block;
+    width: 100%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .section:last-of-type > .catCard,
+  .catCard {
+    display: block;
+  }
+}
