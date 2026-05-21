@@ -32,47 +32,101 @@
   letter-spacing: -0.3px;
 }
 
-.scanSection {
-  padding: 0 16px;
-  margin-bottom: 12px;
+/* ── Picker ──────────────────────────────────────────── */
+
+.picker {
+  padding: 8px 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.scanBtn {
+.pickCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   width: 100%;
+  padding: 16px;
+  background: var(--bg-secondary);
+  border: 0.5px solid var(--separator);
+  border-radius: 16px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text-primary);
+  transition: background 0.15s, transform 0.1s;
+}
+
+.pickCard:active {
+  background: var(--bg-tertiary);
+  transform: scale(0.985);
+}
+
+.pickIconWrap {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 14px;
-  background: var(--bg-secondary);
-  border: 1px dashed rgba(10, 132, 255, 0.5);
-  border-radius: var(--border-radius-md);
-  color: var(--accent-blue);
+  flex-shrink: 0;
+}
+
+.pickText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pickTitle {
   font-size: 16px;
   font-weight: 500;
-  cursor: pointer;
-  transition: background 0.2s;
+  color: var(--text-primary);
 }
 
-.scanBtn:disabled {
-  opacity: 0.6;
+.pickSub {
+  font-size: 13px;
+  color: var(--text-tertiary);
 }
 
-.scanBtn:active {
-  background: var(--bg-tertiary);
+.privacyNote {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--text-tertiary);
 }
 
-.spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid rgba(10, 132, 255, 0.3);
-  border-top-color: var(--accent-blue);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+/* ── Scan progress (inside form) ─────────────────────── */
+
+.scanProgress {
+  margin: 0 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
+.scanProgressBar {
+  width: 100%;
+  height: 3px;
+  background: rgba(10, 132, 255, 0.15);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.scanProgressFill {
+  height: 100%;
+  background: var(--accent-blue);
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+.scanProgressLabel {
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-align: center;
 }
 
 .scanSuccess {
@@ -81,9 +135,9 @@
   gap: 12px;
   margin: 0 16px 12px;
   padding: 12px 16px;
-  background: rgba(48, 209, 88, 0.1);
-  border: 1px solid rgba(48, 209, 88, 0.3);
-  border-radius: var(--border-radius-md);
+  background: rgba(48, 209, 88, 0.08);
+  border: 0.5px solid rgba(48, 209, 88, 0.25);
+  border-radius: 12px;
   font-size: 15px;
 }
 
@@ -101,12 +155,14 @@
 .error {
   margin: 0 16px 12px;
   padding: 12px 16px;
-  background: rgba(255, 68, 58, 0.1);
-  border: 1px solid rgba(255, 68, 58, 0.3);
-  border-radius: var(--border-radius-md);
+  background: rgba(255, 68, 58, 0.08);
+  border: 0.5px solid rgba(255, 68, 58, 0.25);
+  border-radius: 12px;
   font-size: 14px;
   color: var(--accent-red);
 }
+
+/* ── Form ────────────────────────────────────────────── */
 
 .form {
   padding: 0 16px;
@@ -223,32 +279,6 @@
   opacity: 0.85;
 }
 
-.scanProgress {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-}
-
-.scanProgressBar {
-  width: 100%;
-  height: 4px;
-  background: rgba(10, 132, 255, 0.2);
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.scanProgressFill {
-  height: 100%;
-  background: var(--accent-blue);
-  border-radius: 2px;
-  transition: width 0.3s ease;
-}
-
-.scanNote {
-  text-align: center;
-  font-size: 12px;
-  color: var(--text-tertiary);
-  margin-top: 6px;
+.submitBtn:disabled {
+  opacity: 0.5;
 }
