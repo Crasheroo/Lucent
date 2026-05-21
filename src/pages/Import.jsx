@@ -186,6 +186,13 @@ export default function Import() {
 
         {error && <p className={styles.error}>{error}</p>}
 
+        <div className={styles.privacyBadge}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          Plik przetwarzany wyłącznie lokalnie — dane nie opuszczają urządzenia
+        </div>
+
         <div className={styles.infoCard}>
           <p className={styles.infoTitle}>{t.import.infoTitle}</p>
           {[t.import.infoStep1, t.import.infoStep2, t.import.infoStep3].map((step, i) => (
