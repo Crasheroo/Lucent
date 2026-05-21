@@ -157,10 +157,11 @@ export default function Recurring() {
                       {r.active && (
                         <button
                           className={styles.suspendMonthBtn}
-                          style={{ color: isSuspendedThisMonth ? '#ff9f0a' : '#636366' }}
+                          style={{ color: isSuspendedThisMonth ? '#ff9f0a' : undefined, opacity: isSuspendedThisMonth ? 1 : undefined }}
+                          title={isSuspendedThisMonth ? t.recurring.resumeMonth : t.recurring.suspendMonth}
                           onClick={() => toggleRecurringSuspendMonth(r.id)}
                         >
-                          {isSuspendedThisMonth ? t.recurring.resumeMonth : t.recurring.suspendMonth}
+                          ⏸
                         </button>
                       )}
                       <button
