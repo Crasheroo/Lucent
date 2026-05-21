@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import React, { useState, useRef, useEffect } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import useStore from '../store/useStore.js'
 import { CATEGORIES, CURRENCIES } from '../utils/constants.js'
 import { scanReceipt } from '../services/ocr.js'
@@ -16,6 +16,7 @@ function ChevronRight() {
 
 export default function AddExpense() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const t = useTranslation()
   const { addExpense, customCategories, settings } = useStore()
   const currencyCode = settings?.currency || 'PLN'
@@ -32,6 +33,13 @@ export default function AddExpense() {
   const [scanProgress, setScanProgress] = useState(0)
   const [scanResult, setScanResult] = useState(null)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (searchParams.get('scan') === '1') {
+      const id = setTimeout(() => fileRef.current?.click(), 100)
+      return () => clearTimeout(id)
+    }
+  }, [])
 
   const handleBack = () => {
     if (view === 'form') { setView('picker'); setError(''); setScanResult(null) }
