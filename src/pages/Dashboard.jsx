@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useMemo, useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useStore from '../store/useStore.js'
 import { CATEGORIES, CURRENCIES, formatDate } from '../utils/constants.js'
@@ -8,13 +8,15 @@ import { useCountUp } from '../hooks/useCountUp.js'
 import { getPayPeriod } from '../utils/payPeriod.js'
 import QuickAddModal from '../components/QuickAddModal.jsx'
 import OnboardingChecklist from '../components/OnboardingChecklist.jsx'
+import StreakWidget from '../components/StreakWidget.jsx'
 import styles from './Dashboard.module.css'
 
 export default function Dashboard() {
   const navigate = useNavigate()
   const { profile, expenses, recurring, goals, monthlySalaries, customCategories,
           categoryBudgets, getMonthlyRecurringTotal,
-          getSalaryForMonth, setMonthlySalary, addToGoal, settings } = useStore()
+          getSalaryForMonth, setMonthlySalary, addToGoal, settings,
+          streak, updateStreak } = useStore()
   const t = useTranslation()
   const fmt = useFormatCurrency()
   const currencySymbol = CURRENCIES.find(c => c.code === (settings?.currency || 'PLN'))?.symbol || 'zł'
@@ -55,6 +57,38 @@ export default function Dashboard() {
   const spentPercent   = currentSalary > 0 ? Math.min((totalSpent / currentSalary) * 100, 100) : 0
 
   const displayedRemaining = useCountUp(remaining)
+
+  // ── Daily budget & streak ────────────────────────────────
+  const daysInPeriod = Math.max(1, Math.round((payPeriod.end - payPeriod.start) / 86_400_000) + 1)
+  const dailyBudget  = currentSalary > 0 ? currentSalary / daysInPeriod : 0
+  const todayStr     = now.toISOString().slice(0, 10)
+  const todaySpent   = useMemo(
+    () => expenses.filter(e => e.date.slice(0, 10) === todayStr).reduce((s, e) => s + e.amount, 0),
+    [expenses, todayStr]
+  )
+
+  useEffect(() => {
+    if (currentSalary === 0) return
+    const today = new Date()
+    const tStr  = today.toISOString().slice(0, 10)
+    if ((streak.lastCheckedDate || '') >= tStr) return
+
+    const yest  = new Date(today); yest.setDate(yest.getDate() - 1)
+    const yStr  = yest.toISOString().slice(0, 10)
+    const ySpent = expenses
+      .filter(e => e.date.slice(0, 10) === yStr)
+      .reduce((s, e) => s + e.amount, 0)
+
+    const consecutive   = streak.lastCheckedDate === yStr
+    const underBudget   = ySpent <= dailyBudget
+    const newCount      = consecutive && underBudget ? streak.count + 1 : 0
+
+    updateStreak({
+      count:           newCount,
+      longest:         Math.max(newCount, streak.longest || 0),
+      lastCheckedDate: tStr,
+    })
+  }, [currentSalary]) // runs once on mount; re-evaluates if salary changes
 
   const statusBanner = useMemo(() => {
     if (currentSalary === 0) return null
@@ -230,6 +264,15 @@ export default function Dashboard() {
           <p className={styles.statSub}>{t.dashboard.income}</p>
         </div>
       </div>
+
+      {/* Streak widget */}
+      {currentSalary > 0 && (
+        <StreakWidget
+          streak={streak}
+          todaySpent={todaySpent}
+          dailyBudget={dailyBudget}
+        />
+      )}
 
       {/* Budget alerts widget */}
       {budgetAlerts.length > 0 ? (
