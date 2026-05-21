@@ -14,6 +14,8 @@
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+  /* safe area top: raz na poziomie kontenera, strony nie muszą tego powtarzać */
+  padding-top: env(safe-area-inset-top);
   /* bottom padding keeps last item visible above the tab bar */
   padding-bottom: calc(env(safe-area-inset-bottom) + 4px);
 }
