@@ -49,7 +49,7 @@ const useStore = create(
       addRecurring: (item) =>
         set((s) => ({
           recurring: [
-            { ...item, id: crypto.randomUUID(), active: true },
+            { ...item, id: crypto.randomUUID(), active: true, suspendedMonths: [] },
             ...s.recurring,
           ],
         })),
@@ -65,6 +65,22 @@ const useStore = create(
             r.id === id ? { ...r, active: !r.active } : r
           ),
         })),
+      toggleRecurringSuspendMonth: (id) => {
+        const now = new Date()
+        const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+        set((s) => ({
+          recurring: s.recurring.map((r) => {
+            if (r.id !== id) return r
+            const months = r.suspendedMonths || []
+            return {
+              ...r,
+              suspendedMonths: months.includes(month)
+                ? months.filter((m) => m !== month)
+                : [...months, month],
+            }
+          }),
+        }))
+      },
 
       // === AUTH ===
       user: null,
@@ -191,8 +207,11 @@ const useStore = create(
 
       getMonthlyRecurringTotal: () => {
         const { recurring } = get()
+        const now = new Date()
+        const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
         return recurring
           .filter((r) => r.active)
+          .filter((r) => !(r.suspendedMonths || []).includes(month))
           .reduce((sum, r) => {
             if (r.frequency === 'monthly') return sum + r.amount
             if (r.frequency === 'yearly') return sum + r.amount / 12

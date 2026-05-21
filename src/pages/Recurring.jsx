@@ -14,7 +14,9 @@ export default function Recurring() {
   const navigate = useNavigate()
   const t = useTranslation()
   const formatAmount = useFormatCurrency()
-  const { recurring, addRecurring, deleteRecurring, toggleRecurring, getMonthlyRecurringTotal } = useStore()
+  const { recurring, addRecurring, deleteRecurring, toggleRecurring, toggleRecurringSuspendMonth, getMonthlyRecurringTotal } = useStore()
+  const now = new Date()
+  const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   const [showForm, setShowForm] = useState(false)
   const [name, setName] = useState('')
   const [amount, setAmount] = useState('')
@@ -131,19 +133,37 @@ export default function Recurring() {
             {recurring.map((r, i) => {
               const monthAmount = r.frequency === 'yearly' ? r.amount / 12
                 : r.frequency === 'weekly' ? r.amount * 4.33 : r.amount
+              const isSuspendedThisMonth = (r.suspendedMonths || []).includes(currentMonth)
               return (
-                <div key={r.id} className={`${styles.item} ${!r.active ? styles.itemDisabled : ''}`} style={{ '--i': Math.min(i, 8) }}>
+                <div
+                  key={r.id}
+                  className={`${styles.item} ${!r.active ? styles.itemDisabled : ''} ${isSuspendedThisMonth ? styles.itemSuspendedMonth : ''}`}
+                  style={{ '--i': Math.min(i, 8) }}
+                >
                   <div className={styles.itemIcon}>{r.icon || '💳'}</div>
                   <div className={styles.itemInfo}>
                     <p className={styles.itemName}>{r.name}</p>
                     <p className={styles.itemFreq}>
                       {t.frequencies[r.frequency] || t.frequencies.monthly}
                       {r.frequency !== 'monthly' && ` · ${formatAmount(monthAmount)}${t.frequencies.perMonth}`}
+                      {isSuspendedThisMonth && <span className={styles.suspendedBadge}> · {t.recurring.suspendedBadge}</span>}
                     </p>
                   </div>
                   <div className={styles.itemRight}>
-                    <p className={styles.itemAmount}>{formatAmount(r.amount)}</p>
+                    <p className={`${styles.itemAmount} ${isSuspendedThisMonth ? styles.itemAmountSuspended : ''}`}>
+                      {formatAmount(r.amount)}
+                    </p>
                     <div className={styles.itemActions}>
+                      {r.active && (
+                        <button
+                          className={styles.suspendMonthBtn}
+                          style={{ color: isSuspendedThisMonth ? '#ff9f0a' : undefined, opacity: isSuspendedThisMonth ? 1 : undefined }}
+                          title={isSuspendedThisMonth ? t.recurring.resumeMonth : t.recurring.suspendMonth}
+                          onClick={() => toggleRecurringSuspendMonth(r.id)}
+                        >
+                          ⏸
+                        </button>
+                      )}
                       <button
                         className={styles.toggleBtn}
                         style={{ color: r.active ? '#30d158' : '#636366' }}

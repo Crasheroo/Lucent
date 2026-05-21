@@ -211,6 +211,9 @@ export const translations = {
       empty: 'Brak stałych płatności. Dodaj czynsz, kredyt lub subskrypcje.',
       active: '● Aktywna',
       paused: '○ Wstrzym.',
+      suspendMonth: 'Pomiń ten mies.',
+      resumeMonth: '↺ Wznów',
+      suspendedBadge: '⏸ Pominięta',
     },
     settings: {
       title: 'Ustawienia',
@@ -504,6 +507,9 @@ export const translations = {
       empty: 'No recurring payments. Add rent, loans or subscriptions.',
       active: '● Active',
       paused: '○ Paused',
+      suspendMonth: 'Skip this mo.',
+      resumeMonth: '↺ Resume',
+      suspendedBadge: '⏸ Skipped',
     },
     settings: {
       title: 'Settings',
