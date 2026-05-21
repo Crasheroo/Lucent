@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import useStore from '../store/useStore.js'
 import { CATEGORIES, CURRENCIES } from '../utils/constants.js'
@@ -53,7 +54,7 @@ export default function QuickAddModal({ onClose }) {
   const goScan = () => { onClose(); navigate('/add-expense?scan=1') }
   const goImport = () => { onClose(); navigate('/import') }
 
-  return (
+  return createPortal(
     <div className={styles.backdrop} onClick={onClose}>
       <div className={styles.sheet} onClick={(e) => e.stopPropagation()}>
         <div className={styles.handle} />
@@ -162,6 +163,7 @@ export default function QuickAddModal({ onClose }) {
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
