@@ -301,3 +301,22 @@
   transition: opacity 0.15s;
 }
 .emptyAction:active { opacity: 0.8; }
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (min-width: 768px) {
+  .header {
+    padding: 24px 24px 16px;
+  }
+
+  .summaryCard {
+    margin: 0 20px 20px;
+  }
+
+  .form {
+    margin: 0 20px 16px;
+  }
+
+  .list {
+    padding: 0 20px;
+  }
+}

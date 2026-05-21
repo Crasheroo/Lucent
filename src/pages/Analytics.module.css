@@ -680,3 +680,32 @@
   padding: 4px 8px;
   border-radius: 8px;
 }
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (min-width: 768px) {
+  .header {
+    padding: 24px 24px 16px;
+  }
+
+  .scoreCard {
+    margin: 0 20px 16px;
+  }
+
+  .tabs {
+    padding: 0 20px 16px;
+  }
+
+  .chartSection {
+    margin: 0 20px;
+    padding: 24px 20px;
+  }
+
+  .adviceSummary {
+    margin-left: 20px;
+    margin-right: 20px;
+  }
+
+  .adviceAllGood {
+    padding: 32px 20px;
+  }
+}

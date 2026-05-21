@@ -482,3 +482,30 @@
   text-transform: uppercase;
   letter-spacing: 0.4px;
 }
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (min-width: 768px) {
+  .header {
+    padding: 24px 24px 16px;
+  }
+
+  .capacityCard {
+    margin: 0 20px 16px;
+  }
+
+  .form {
+    margin: 0 20px 16px;
+  }
+
+  .goalsList {
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .reportSection {
+    margin: 20px 20px 0;
+  }
+}

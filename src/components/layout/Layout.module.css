@@ -85,8 +85,8 @@
   display: none;
 }
 
-/* ── Desktop layout ── */
-@media (min-width: 1024px) {
+/* ── Tablet + Desktop layout (≥ 768px) ── */
+@media (min-width: 768px) {
   .container {
     flex-direction: row;
   }
@@ -98,6 +98,7 @@
   .content {
     flex: 1;
     padding-bottom: 0;
+    padding-top: 0;
   }
 
   /* inner page content max-width */
@@ -110,12 +111,12 @@
   .sidebar {
     display: flex;
     flex-direction: column;
-    width: 220px;
+    width: 200px;
     flex-shrink: 0;
     height: 100%;
     background: var(--bg-secondary);
     border-right: 0.5px solid var(--separator);
-    padding: 28px 12px 24px;
+    padding: 24px 10px 20px;
     gap: 4px;
   }
 
@@ -129,15 +130,15 @@
   }
 
   .sidebarLogoIcon {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     border-radius: 8px;
     object-fit: cover;
     flex-shrink: 0;
   }
 
   .sidebarLogoText {
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 700;
     color: var(--text-primary);
     letter-spacing: -0.5px;
@@ -182,7 +183,7 @@
   }
 
   .sidebarItemLabel {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 500;
     transition: color 0.15s;
   }
@@ -193,5 +194,25 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+  }
+}
+
+/* ── Wide desktop (≥ 1280px) ── */
+@media (min-width: 1280px) {
+  .sidebar {
+    width: 240px;
+    padding: 28px 14px 24px;
+  }
+
+  .sidebarLogoText {
+    font-size: 20px;
+  }
+
+  .sidebarItemLabel {
+    font-size: 15px;
+  }
+
+  .content > * {
+    max-width: 960px;
   }
 }

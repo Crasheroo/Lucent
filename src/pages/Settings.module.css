@@ -687,3 +687,20 @@
   filter: invert(var(--icon-invert, 0));
   cursor: pointer;
 }
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (min-width: 768px) {
+  .header {
+    padding: 24px 24px 12px;
+  }
+
+  .section {
+    padding: 20px 24px 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .section {
+    padding: 20px 32px 0;
+  }
+}
