@@ -634,3 +634,56 @@
   cursor: pointer;
   flex-shrink: 0;
 }
+
+/* iOS-style switch */
+.switchTrack {
+  width: 51px;
+  height: 31px;
+  border-radius: 100px;
+  background: var(--separator);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.25s ease;
+  flex-shrink: 0;
+}
+
+.switchOn {
+  background: #30d158;
+}
+
+.switchThumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  transition: transform 0.25s ease;
+  display: block;
+}
+
+.switchOn .switchThumb {
+  transform: translateX(20px);
+}
+
+/* Time input */
+.timeInput {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 15px;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0;
+  text-align: right;
+}
+
+.timeInput::-webkit-calendar-picker-indicator {
+  opacity: 0.4;
+  filter: invert(var(--icon-invert, 0));
+  cursor: pointer;
+}
