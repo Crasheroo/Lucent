@@ -4,3 +4,11 @@ dist/
 .env
 .env.local
 *.local
+
+# Capacitor native build artifacts (auto-generated)
+android/app/build/
+android/.gradle/
+ios/App/Pods/
+ios/App/App.xcworkspace/xcuserdata/
+ios/App/DerivedData/
+*.xcuserstate
