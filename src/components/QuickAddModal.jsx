@@ -123,11 +123,11 @@ export default function QuickAddModal({ onClose }) {
               <input
                 ref={amountRef}
                 className={styles.amountInput}
-                type="number"
+                type="text"
                 inputMode="decimal"
                 placeholder="0"
                 value={amount}
-                onChange={(e) => { setAmount(e.target.value); setError('') }}
+                onChange={(e) => { setAmount(e.target.value.replace(',', '.').replace(/[^\d.]/g, '')); setError('') }}
                 onKeyDown={(e) => e.key === 'Enter' && handleSave()}
               />
             </div>

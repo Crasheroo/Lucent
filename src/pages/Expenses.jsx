@@ -252,10 +252,10 @@ export default function Expenses() {
               <label className={styles.editLabel}>{t.common.amount}</label>
               <input
                 className={styles.editInput}
-                type="number"
+                type="text"
                 inputMode="decimal"
                 value={editAmount}
-                onChange={(e) => setEditAmount(e.target.value)}
+                onChange={(e) => setEditAmount(e.target.value.replace(',', '.').replace(/[^\d.]/g, ''))}
                 autoFocus
               />
             </div>

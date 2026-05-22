@@ -206,11 +206,11 @@ export default function AddExpense() {
               <span className={styles.amountPrefix}>{currencySymbol}</span>
               <input
                 className={styles.amountInput}
-                type="number"
+                type="text"
                 inputMode="decimal"
                 placeholder="0,00"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => setAmount(e.target.value.replace(',', '.').replace(/[^\d.]/g, ''))}
                 autoFocus={!scanResult}
               />
             </div>
