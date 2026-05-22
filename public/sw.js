@@ -1,4 +1,4 @@
-const VERSION = 'v3'
+const VERSION = 'v4'
 const BASE = self.location.pathname.replace(/\/sw\.js$/, '')
 const CACHE = `lucent-${VERSION}`
 const STATIC = [
