@@ -91,6 +91,7 @@ export default function Settings() {
   const accent = settings?.accent || '#0a84ff'
   const language = settings?.language || 'pl'
   const currency = settings?.currency || 'PLN'
+  const currencySymbol = CURRENCIES.find((c) => c.code === currency)?.symbol || 'zł'
   const formatAmount = useFormatCurrency()
 
   const dailyReminder = settings?.dailyReminder ?? false
