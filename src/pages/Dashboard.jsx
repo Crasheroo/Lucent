@@ -105,15 +105,44 @@ export default function Dashboard() {
 
   // ── Pay-period-end spending forecast ────────────────────────────────
   const forecast = useMemo(() => {
-    const periodDays  = Math.round((payPeriod.end - payPeriod.start) / 86_400_000) + 1
+    const salaryDay  = profile?.salaryDay ?? 1
+    const periodDays = Math.round((payPeriod.end - payPeriod.start) / 86_400_000) + 1
     const elapsedDays = Math.max(1, Math.round((now - payPeriod.start) / 86_400_000) + 1)
-    if (elapsedDays < 5 || monthExpenses.length === 0) return null
 
-    const dailyAvg  = expensesTotal / elapsedDays
-    const projected = Math.round(dailyAvg * periodDays)
-    const diff      = projected - currentSalary
+    // Średnia z ostatnich 3 kompletnych okresów
+    const historicalTotals = []
+    for (let i = 1; i <= 3; i++) {
+      const ref = new Date(now)
+      ref.setMonth(ref.getMonth() - i)
+      const period = getPayPeriod(ref, salaryDay)
+      const total = expenses
+        .filter(e => { const d = new Date(e.date); return d >= period.start && d <= period.end })
+        .reduce((s, e) => s + e.amount, 0)
+      if (total > 0) historicalTotals.push(total)
+    }
+    const historicalAvg = historicalTotals.length > 0
+      ? historicalTotals.reduce((s, v) => s + v, 0) / historicalTotals.length
+      : null
+
+    // Bez historii i mało danych w bieżącym okresie → nie pokazuj
+    if (historicalAvg === null && (elapsedDays < 5 || monthExpenses.length === 0)) return null
+
+    const currentProjected = expensesTotal > 0
+      ? Math.round((expensesTotal / elapsedDays) * periodDays)
+      : 0
+
+    let projected
+    if (historicalAvg !== null) {
+      // Płynne przejście: pierwsze dni → historia, po 25 dniu → tylko bieżący okres
+      const histWeight = Math.max(0, Math.min(1, (25 - elapsedDays) / 20))
+      projected = Math.round(historicalAvg * histWeight + currentProjected * (1 - histWeight))
+    } else {
+      projected = currentProjected
+    }
+
+    const diff = projected - currentSalary
     return { projected, diff }
-  }, [payPeriod.start.getTime(), payPeriod.end.getTime(), expensesTotal, currentSalary, monthExpenses.length])
+  }, [payPeriod.start.getTime(), payPeriod.end.getTime(), expensesTotal, currentSalary, monthExpenses.length, expenses, profile?.salaryDay])
 
   // ── Budget widget: categories near/over limit ────────────────────────
   const budgetAlerts = useMemo(() => {
