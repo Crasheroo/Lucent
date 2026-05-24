@@ -32,10 +32,60 @@ const ACCENT_COLORS = [
   { key: 'mint', value: '#34c759' },
 ]
 
+const TAX_PRESETS = [
+  {
+    id: 'pl_uop', label: '🇵🇱 UoP', note: 'Umowa o pracę (orientacyjnie)',
+    deductions: [
+      { name: 'ZUS emerytalne', type: 'percent', value: 9.76 },
+      { name: 'ZUS rentowe',    type: 'percent', value: 1.5  },
+      { name: 'ZUS chorobowe',  type: 'percent', value: 2.45 },
+      { name: 'Składka zdrowotna', type: 'percent', value: 7.77 },
+      { name: 'Podatek PIT',    type: 'percent', value: 12   },
+    ],
+  },
+  {
+    id: 'pl_b2b', label: '🇵🇱 B2B', note: 'Podatek liniowy (orientacyjnie)',
+    deductions: [
+      { name: 'Podatek liniowy 19%',  type: 'percent', value: 19  },
+      { name: 'Składka zdrowotna NFZ', type: 'percent', value: 4.9 },
+      { name: 'ZUS społeczne',         type: 'percent', value: 5   },
+    ],
+  },
+  {
+    id: 'de', label: '🇩🇪 DE', note: 'Deutschland (orientacyjnie)',
+    deductions: [
+      { name: 'Lohnsteuer',             type: 'percent', value: 14  },
+      { name: 'Rentenversicherung',     type: 'percent', value: 9.3 },
+      { name: 'Krankenversicherung',    type: 'percent', value: 7.3 },
+      { name: 'Pflegeversicherung',     type: 'percent', value: 1.5 },
+      { name: 'Arbeitslosenversicherung', type: 'percent', value: 1.2 },
+    ],
+  },
+  {
+    id: 'uk', label: '🇬🇧 UK', note: 'United Kingdom (orientacyjnie)',
+    deductions: [
+      { name: 'Income Tax',       type: 'percent', value: 20 },
+      { name: 'National Insurance', type: 'percent', value: 8 },
+    ],
+  },
+  {
+    id: 'us', label: '🇺🇸 US', note: 'United States (orientacyjnie)',
+    deductions: [
+      { name: 'Federal Income Tax', type: 'percent', value: 22   },
+      { name: 'Social Security',    type: 'percent', value: 6.2  },
+      { name: 'Medicare',           type: 'percent', value: 1.45 },
+    ],
+  },
+  {
+    id: 'custom', label: '✏️ Własny', note: 'Zdefiniuj samodzielnie',
+    deductions: [],
+  },
+]
+
 export default function Settings() {
   const navigate = useNavigate()
   const t = useTranslation()
-  const { settings, setSettings, profile, setProfile, user, syncing, customCategories, addCustomCategory, deleteCustomCategory, clearExpenses, resetStore, recoveryMode, setRecoveryMode } = useStore()
+  const { settings, setSettings, profile, setProfile, taxProfile, setTaxProfile, user, syncing, customCategories, addCustomCategory, deleteCustomCategory, clearExpenses, resetStore, recoveryMode, setRecoveryMode } = useStore()
 
   const theme = settings?.theme || 'dark'
   const accent = settings?.accent || '#0a84ff'
@@ -62,6 +112,55 @@ export default function Settings() {
     const time = e.target.value
     setSettings({ reminderTime: time })
     if (dailyReminder) scheduleDailyReminder(time, language)
+  }
+
+  // === Kalkulator brutto/netto ===
+  const [taxGross, setTaxGross] = useState(() =>
+    taxProfile?.gross ? String(taxProfile.gross) : ''
+  )
+  const [taxDeductions, setTaxDeductions] = useState(() =>
+    (taxProfile?.deductions || []).map((d, i) => ({ ...d, id: d.id || String(i) }))
+  )
+  const [activePreset, setActivePreset] = useState(null)
+  const [taxApplied, setTaxApplied] = useState(false)
+
+  const grossNum = parseFloat(taxGross) || 0
+  const taxTotalDeducted = taxDeductions.reduce((sum, d) => {
+    const val = parseFloat(d.value) || 0
+    return sum + (d.type === 'percent' ? grossNum * val / 100 : val)
+  }, 0)
+  const taxNet = Math.max(0, grossNum - taxTotalDeducted)
+  const taxDeductionPct = grossNum > 0 ? (taxTotalDeducted / grossNum) * 100 : 0
+
+  const applyTaxPreset = (preset) => {
+    setActivePreset(preset.id)
+    setTaxDeductions(preset.deductions.map((d, i) => ({ ...d, id: `p_${i}` })))
+  }
+
+  const addTaxDeduction = () => {
+    setTaxDeductions(prev => [
+      ...prev,
+      { id: Date.now().toString(), name: '', type: 'percent', value: '' },
+    ])
+  }
+
+  const updateTaxDeduction = (id, field, value) => {
+    setTaxDeductions(prev => prev.map(d => d.id === id ? { ...d, [field]: value } : d))
+  }
+
+  const removeTaxDeduction = (id) => {
+    setTaxDeductions(prev => prev.filter(d => d.id !== id))
+  }
+
+  const applyTaxToSalary = () => {
+    if (taxNet <= 0) return
+    setTaxProfile({
+      gross: grossNum,
+      deductions: taxDeductions,
+    })
+    setProfile({ salary: Math.round(taxNet) })
+    setTaxApplied(true)
+    setTimeout(() => setTaxApplied(false), 2500)
   }
 
   const geminiKey = settings?.geminiApiKey || ''
@@ -630,6 +729,124 @@ export default function Settings() {
           )}
         </div>
         <p className={styles.sectionNote}>{t.settings.categoryNote}</p>
+      </div>
+
+      {/* Kalkulator brutto / netto */}
+      <div className={styles.section}>
+        <p className={styles.sectionLabel}>Wynagrodzenie brutto → netto</p>
+        <div className={styles.group}>
+
+          {/* Brutto input */}
+          <div className={styles.taxGrossRow}>
+            <p className={styles.taxGrossLabel}>Brutto</p>
+            <div className={styles.taxGrossInputWrap}>
+              <input
+                className={styles.taxGrossInput}
+                type="text"
+                inputMode="decimal"
+                placeholder="0"
+                value={taxGross}
+                onChange={e => setTaxGross(e.target.value.replace(',', '.').replace(/[^\d.]/g, ''))}
+              />
+              <span className={styles.taxGrossCurrency}>{currencySymbol}</span>
+            </div>
+          </div>
+
+          <div className={styles.rowSeparator} />
+
+          {/* Presety krajowe */}
+          <div className={styles.taxPresetsWrap}>
+            <p className={styles.taxPresetsLabel}>Preset kraju</p>
+            <div className={styles.taxPresets}>
+              {TAX_PRESETS.map(p => (
+                <button
+                  key={p.id}
+                  className={`${styles.taxPresetBtn} ${activePreset === p.id ? styles.taxPresetBtnActive : ''}`}
+                  onClick={() => applyTaxPreset(p)}
+                  title={p.note}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            {activePreset && (
+              <p className={styles.taxPresetNote}>
+                ⚠ {TAX_PRESETS.find(p => p.id === activePreset)?.note}. Dostosuj do swojego paska płac.
+              </p>
+            )}
+          </div>
+
+          <div className={styles.rowSeparator} />
+
+          {/* Linie potrąceń */}
+          <div className={styles.taxDeductionsWrap}>
+            <p className={styles.taxDeductionsTitle}>Potrącenia</p>
+            {taxDeductions.length === 0 && (
+              <p className={styles.taxDeductionsEmpty}>Brak potrąceń — dodaj lub wybierz preset</p>
+            )}
+            {taxDeductions.map(d => (
+              <div key={d.id} className={styles.taxDeductionRow}>
+                <input
+                  className={styles.taxDeductionName}
+                  type="text"
+                  placeholder="Nazwa (np. ZUS, podatek)"
+                  value={d.name}
+                  onChange={e => updateTaxDeduction(d.id, 'name', e.target.value)}
+                />
+                <div className={styles.taxTypeToggle}>
+                  <button
+                    className={`${styles.taxTypeBtn} ${d.type === 'percent' ? styles.taxTypeBtnActive : ''}`}
+                    onClick={() => updateTaxDeduction(d.id, 'type', 'percent')}
+                  >%</button>
+                  <button
+                    className={`${styles.taxTypeBtn} ${d.type === 'fixed' ? styles.taxTypeBtnActive : ''}`}
+                    onClick={() => updateTaxDeduction(d.id, 'type', 'fixed')}
+                  >{currencySymbol}</button>
+                </div>
+                <input
+                  className={styles.taxDeductionValue}
+                  type="text"
+                  inputMode="decimal"
+                  placeholder={d.type === 'percent' ? '0' : '0'}
+                  value={d.value}
+                  onChange={e => updateTaxDeduction(d.id, 'value', e.target.value.replace(',', '.').replace(/[^\d.]/g, ''))}
+                />
+                <button className={styles.taxDeductionDelete} onClick={() => removeTaxDeduction(d.id)}>✕</button>
+              </div>
+            ))}
+            <button className={styles.taxAddBtn} onClick={addTaxDeduction}>
+              + Dodaj potrącenie
+            </button>
+          </div>
+
+          <div className={styles.rowSeparator} />
+
+          {/* Wynik */}
+          <div className={styles.taxResult}>
+            <div className={styles.taxResultRow}>
+              <span className={styles.taxResultLabel}>Potrącenia</span>
+              <span className={styles.taxResultDeductions}>
+                − {formatAmount(Math.round(taxTotalDeducted))}
+                {grossNum > 0 && <span className={styles.taxResultPct}> ({taxDeductionPct.toFixed(1)}%)</span>}
+              </span>
+            </div>
+            <div className={styles.taxResultRow}>
+              <span className={styles.taxResultNetLabel}>Netto do wypłaty</span>
+              <span className={styles.taxResultNet}>{formatAmount(Math.round(taxNet))}</span>
+            </div>
+          </div>
+
+          <button
+            className={styles.taxApplyBtn}
+            onClick={applyTaxToSalary}
+            disabled={taxNet <= 0}
+          >
+            {taxApplied ? '✓ Zapisano jako wypłata' : `Użyj ${formatAmount(Math.round(taxNet))} jako wypłatę →`}
+          </button>
+        </div>
+        <p className={styles.sectionNote}>
+          Wartości presetów są orientacyjne i zależą od Twojego progu podatkowego. Zawsze weryfikuj z paskiem płac.
+        </p>
       </div>
 
       {/* Profil */}

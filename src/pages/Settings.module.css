@@ -688,6 +688,277 @@
   cursor: pointer;
 }
 
+/* ── Kalkulator brutto/netto ─────────────────────────────── */
+.taxGrossRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.taxGrossLabel {
+  font-size: 15px;
+  color: var(--text-primary);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.taxGrossInputWrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-tertiary);
+  border: 0.5px solid var(--separator);
+  border-radius: 10px;
+  padding: 6px 12px;
+  min-width: 120px;
+  max-width: 180px;
+}
+
+.taxGrossInput {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: right;
+  min-width: 0;
+  width: 100%;
+}
+
+.taxGrossInput::placeholder { color: var(--text-tertiary); }
+
+.taxGrossCurrency {
+  font-size: 14px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+/* Presets */
+.taxPresetsWrap {
+  padding: 12px 16px;
+}
+
+.taxPresetsLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.taxPresets {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.taxPresetBtn {
+  padding: 7px 12px;
+  background: var(--bg-tertiary);
+  border: 0.5px solid var(--separator);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.taxPresetBtn:active { opacity: 0.7; }
+
+.taxPresetBtnActive {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+  color: white;
+}
+
+.taxPresetNote {
+  font-size: 11px;
+  color: #ff9f0a;
+  margin-top: 8px;
+  line-height: 1.4;
+}
+
+/* Deduction lines */
+.taxDeductionsWrap {
+  padding: 12px 16px;
+}
+
+.taxDeductionsTitle {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.taxDeductionsEmpty {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  padding: 4px 0 8px;
+}
+
+.taxDeductionRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.taxDeductionName {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-tertiary);
+  border: 0.5px solid var(--separator);
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color 0.15s;
+}
+.taxDeductionName:focus { border-color: var(--accent-blue); }
+.taxDeductionName::placeholder { color: var(--text-tertiary); }
+
+.taxTypeToggle {
+  display: flex;
+  background: var(--bg-tertiary);
+  border: 0.5px solid var(--separator);
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.taxTypeBtn {
+  padding: 7px 9px;
+  background: none;
+  border: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+
+.taxTypeBtnActive {
+  background: var(--accent-blue);
+  color: white;
+}
+
+.taxDeductionValue {
+  width: 60px;
+  flex-shrink: 0;
+  background: var(--bg-tertiary);
+  border: 0.5px solid var(--separator);
+  border-radius: 9px;
+  padding: 8px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: right;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.taxDeductionValue:focus { border-color: var(--accent-blue); }
+.taxDeductionValue::placeholder { color: var(--text-tertiary); }
+
+.taxDeductionDelete {
+  background: none;
+  border: none;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 6px 4px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  transition: color 0.15s;
+}
+.taxDeductionDelete:active { color: var(--accent-red); }
+
+.taxAddBtn {
+  background: none;
+  border: none;
+  font-size: 14px;
+  color: var(--accent-blue);
+  cursor: pointer;
+  padding: 4px 0 2px;
+  text-align: left;
+  transition: opacity 0.15s;
+}
+.taxAddBtn:active { opacity: 0.6; }
+
+/* Result */
+.taxResult {
+  padding: 14px 16px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.taxResultRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.taxResultLabel {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.taxResultDeductions {
+  font-size: 14px;
+  font-weight: 500;
+  color: #ff453a;
+}
+
+.taxResultPct {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+
+.taxResultNetLabel {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.taxResultNet {
+  font-size: 22px;
+  font-weight: 700;
+  color: #30d158;
+  letter-spacing: -0.5px;
+}
+
+/* Apply button */
+.taxApplyBtn {
+  width: 100%;
+  padding: 13px 16px;
+  background: #30d158;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: white;
+  cursor: pointer;
+  text-align: center;
+  transition: opacity 0.15s;
+}
+.taxApplyBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.taxApplyBtn:active:not(:disabled) { opacity: 0.8; }
+
 /* ── Responsive ──────────────────────────────────────────── */
 @media (min-width: 768px) {
   .header {

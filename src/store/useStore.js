@@ -175,6 +175,14 @@ const useStore = create(
           ),
         })),
 
+      // === KALKULATOR BRUTTO/NETTO ===
+      taxProfile: {
+        gross: 0,
+        deductions: [], // [{ id, name, type: 'percent'|'fixed', value }]
+      },
+      setTaxProfile: (data) =>
+        set((s) => ({ taxProfile: { ...s.taxProfile, ...data } })),
+
       // === RESET ===
       resetStore: () => set({
         profile: { name: '', salary: 0, currency: 'PLN', setupDone: false, salaryDay: 1 },
@@ -189,6 +197,7 @@ const useStore = create(
         streak: { count: 0, longest: 0, lastCheckedDate: null },
         user: null,
         syncing: false,
+        taxProfile: { gross: 0, deductions: [] },
       }),
 
       // === HELPERS ===
