@@ -18,7 +18,7 @@ export default function Analytics() {
   const navigate = useNavigate()
   const t = useTranslation()
   const formatAmount = useFormatCurrency()
-  const { expenses, customCategories, goals, getMonthlyRecurringTotal, getSalaryForMonth, profile } = useStore()
+  const { expenses, customCategories, goals, recurring, getMonthlyRecurringTotal, getSalaryForMonth, profile } = useStore()
   const allCategories = [...CATEGORIES, ...(customCategories || [])]
   const [activeTab, setActiveTab] = useState('advice')
   const [selectedCatId, setSelectedCatId] = useState(null)
@@ -88,6 +88,45 @@ export default function Analytics() {
     [expenses, currentSalary, goals, recurringTotal]
   )
 
+  // === Poduszka finansowa ===
+  const cushionData = useMemo(() => {
+    const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+    const recurringItems = (recurring || [])
+      .filter(r => r.active && !(r.suspendedMonths || []).includes(currentMonthKey))
+      .map(r => ({
+        name: r.name,
+        icon: r.icon,
+        monthlyAmount: r.frequency === 'monthly' ? r.amount
+          : r.frequency === 'yearly' ? r.amount / 12
+          : r.amount * 4.33,
+      }))
+    const recurringSum = recurringItems.reduce((s, r) => s + r.monthlyAmount, 0)
+
+    const FOOD_CATS = ['food', 'restaurants']
+    let foodTotal = 0
+    let foodMonthsWithData = 0
+    for (let i = 1; i <= 3; i++) {
+      const ref = new Date(now)
+      ref.setMonth(ref.getMonth() - i)
+      const period = getPayPeriod(ref, salaryDay)
+      const monthFood = expenses
+        .filter(e => {
+          const d = new Date(e.date)
+          return FOOD_CATS.includes(e.category) && d >= period.start && d <= period.end
+        })
+        .reduce((s, e) => s + e.amount, 0)
+      foodTotal += monthFood
+      if (monthFood > 0) foodMonthsWithData++
+    }
+    const avgFood = foodTotal / 3
+
+    const cushionTotal = recurringSum + avgFood
+    const remaining = Math.max(0, currentSalary - totalSpent)
+    const coverageRatio = cushionTotal > 0 ? Math.min(remaining / cushionTotal, 1) : 1
+
+    return { recurringItems, recurringSum, avgFood, foodMonthsWithData, cushionTotal, remaining, coverageRatio }
+  }, [recurring, expenses, salaryDay, currentSalary, totalSpent])
+
   const budgetData = [
     { name: t.analytics.recurringPayments, value: Math.round(recurringTotal), color: '#5e5ce6' },
     { name: t.analytics.expensesLabel, value: Math.round(expensesTotal), color: '#ff453a' },
@@ -150,6 +189,7 @@ export default function Analytics() {
       <div className={styles.tabs}>
         {[
           { id: 'advice',     label: 'Porady' },
+          { id: 'cushion',    label: '🛡️ Poduszka' },
           { id: 'categories', label: t.analytics.tabCategories },
           { id: 'trend',      label: t.analytics.tabTrend },
         ].map((tab) => (
@@ -279,6 +319,98 @@ export default function Analytics() {
           </ResponsiveContainer>
         </div>
       )}
+
+      {activeTab === 'cushion' && (() => {
+        const cushionStatusColor = cushionData.coverageRatio >= 1 ? '#30d158'
+          : cushionData.coverageRatio >= 0.7 ? '#ff9f0a'
+          : '#ff453a'
+        const shortfall = Math.max(0, cushionData.cushionTotal - cushionData.remaining)
+        return (
+          <div className={styles.chartSection}>
+            {/* Hero */}
+            <div className={styles.cushionHero}>
+              <p className={styles.cushionHeroLabel}>Poduszka na następny miesiąc</p>
+              <p className={styles.cushionHeroAmount}>{formatAmount(Math.round(cushionData.cushionTotal))}</p>
+              <p className={styles.cushionHeroSub}>tyle musisz mieć zabezpieczone, żeby przeżyć</p>
+            </div>
+
+            {/* Progress */}
+            <div className={styles.cushionProgressSection}>
+              <div className={styles.cushionProgressHeader}>
+                <span className={styles.cushionProgressLabel}>Zostało Ci w tym miesiącu</span>
+                <span className={styles.cushionProgressValue} style={{ color: cushionStatusColor }}>
+                  {formatAmount(Math.round(cushionData.remaining))}
+                </span>
+              </div>
+              <div className={styles.cushionProgressBarWrap}>
+                <div
+                  className={styles.cushionProgressBarFill}
+                  style={{ width: `${cushionData.coverageRatio * 100}%`, background: cushionStatusColor }}
+                />
+              </div>
+              <p className={styles.cushionProgressHint}>
+                {cushionData.coverageRatio >= 1
+                  ? '✅ Masz już wystarczająco — jesteś zabezpieczony!'
+                  : `Brakuje jeszcze ${formatAmount(Math.round(shortfall))}`}
+              </p>
+            </div>
+
+            {/* Breakdown */}
+            <div className={styles.cushionBreakdown}>
+              {/* Stałe koszty */}
+              <div className={styles.cushionSectionHeader}>
+                <span className={styles.cushionSectionIcon}>🔄</span>
+                <span className={styles.cushionSectionName}>Stałe koszty</span>
+                <span className={styles.cushionSectionAmount}>{formatAmount(Math.round(cushionData.recurringSum))}</span>
+              </div>
+              {cushionData.recurringItems.length === 0 ? (
+                <p className={styles.cushionEmpty}>Brak stałych płatności</p>
+              ) : (
+                cushionData.recurringItems.map((item, i) => (
+                  <div key={i} className={styles.cushionItem}>
+                    <span className={styles.cushionItemIcon}>{item.icon}</span>
+                    <span className={styles.cushionItemName}>{item.name}</span>
+                    <span className={styles.cushionItemAmount}>{formatAmount(Math.round(item.monthlyAmount))}</span>
+                  </div>
+                ))
+              )}
+
+              <div className={styles.cushionDivider} />
+
+              {/* Jedzenie */}
+              <div className={styles.cushionSectionHeader}>
+                <span className={styles.cushionSectionIcon}>🛒</span>
+                <div className={styles.cushionSectionNameWrap}>
+                  <span className={styles.cushionSectionName}>Jedzenie</span>
+                  <span className={styles.cushionFoodMeta}>
+                    {cushionData.foodMonthsWithData > 0
+                      ? `śr. z ${Math.min(cushionData.foodMonthsWithData, 3)} mies.`
+                      : 'brak danych'}
+                  </span>
+                </div>
+                <span className={styles.cushionSectionAmount}>{formatAmount(Math.round(cushionData.avgFood))}</span>
+              </div>
+
+              <div className={styles.cushionDivider} />
+
+              {/* Total */}
+              <div className={styles.cushionTotalRow}>
+                <span className={styles.cushionTotalLabel}>Razem do zabezpieczenia</span>
+                <span className={styles.cushionTotalAmount}>{formatAmount(Math.round(cushionData.cushionTotal))}</span>
+              </div>
+            </div>
+
+            {/* Tip */}
+            <div className={styles.cushionTip}>
+              <span className={styles.cushionTipIcon}>💡</span>
+              <p className={styles.cushionTipText}>
+                Na początku każdego miesiąca odłóż tę kwotę na osobne konto oszczędnościowe.
+                Dzięki temu zawsze będziesz mieć pokryte opłaty i jedzenie, niezależnie od niespodziewanych wydatków.
+              </p>
+            </div>
+          </div>
+        )
+      })()}
 
       {activeTab === 'advice' && (
         <div className={styles.chartSection}>
