@@ -154,7 +154,7 @@ export default function Dashboard() {
     if (currentSalary === 0) return
     const today = new Date()
     const tStr  = today.toISOString().slice(0, 10)
-    if ((streak.lastCheckedDate || '') >= tStr) return
+    if ((streak?.lastCheckedDate || '') >= tStr) return
 
     const yest  = new Date(today); yest.setDate(yest.getDate() - 1)
     const yStr  = yest.toISOString().slice(0, 10)
@@ -162,13 +162,13 @@ export default function Dashboard() {
       .filter(e => e.date.slice(0, 10) === yStr)
       .reduce((s, e) => s + e.amount, 0)
 
-    const consecutive = streak.lastCheckedDate === yStr
+    const consecutive = streak?.lastCheckedDate === yStr
     const underBudget = ySpent <= dailyBudget
-    const newCount    = consecutive && underBudget ? streak.count + 1 : 0
+    const newCount    = consecutive && underBudget ? (streak?.count || 0) + 1 : 0
 
     updateStreak({
       count:           newCount,
-      longest:         Math.max(newCount, streak.longest || 0),
+      longest:         Math.max(newCount, streak?.longest || 0),
       lastCheckedDate: tStr,
     })
   }, [currentSalary])

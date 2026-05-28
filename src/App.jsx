@@ -154,7 +154,7 @@ export default function App() {
     <ErrorBoundary>
       <BrowserRouter basename={basename}>
         <Routes>
-          {!profile.setupDone ? (
+          {!profile?.setupDone ? (
             <>
               <Route path="/setup" element={page(Setup)} />
               <Route path="*" element={<Navigate to="/setup" replace />} />
