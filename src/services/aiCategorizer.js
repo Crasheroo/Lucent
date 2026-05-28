@@ -79,6 +79,38 @@ async function discoverModel(apiKey, signal) {
   throw new Error('Brak dostępnych modeli Gemini dla tego klucza API')
 }
 
+function extractJsonArray(text) {
+  const stripped = text.replace(/```(?:json)?/gi, '').replace(/```/g, '').trim()
+
+  // 1. Kompletna tablica
+  const arrayMatch = stripped.match(/\[[\s\S]*\]/)
+  if (arrayMatch) {
+    try { return JSON.parse(arrayMatch[0]) } catch {}
+  }
+
+  // 2. Tablica zagnieżdżona w obiekcie: {"results":[...]}
+  const objMatch = stripped.match(/\{[\s\S]*\}/)
+  if (objMatch) {
+    try {
+      const obj = JSON.parse(objMatch[0])
+      const arr = Object.values(obj).find(v => Array.isArray(v))
+      if (arr) return arr
+    } catch {}
+  }
+
+  // 3. Obcięta tablica — usuń ostatni niepełny obiekt i domknij
+  const startIdx = stripped.indexOf('[')
+  if (startIdx !== -1) {
+    let partial = stripped.slice(startIdx)
+    partial = partial.replace(/,\s*\{[^}]*$/, '') // usuń urwany ostatni obiekt
+    partial = partial.replace(/,\s*$/, '')         // usuń trailing comma
+    if (!partial.trimEnd().endsWith(']')) partial = partial.trimEnd() + ']'
+    try { return JSON.parse(partial) } catch {}
+  }
+
+  return null
+}
+
 async function callGemini(items, apiKey, signal, attempt = 0) {
   const { version, name } = await discoverModel(apiKey, signal)
   const res = await fetch(
@@ -88,7 +120,7 @@ async function callGemini(items, apiKey, signal, attempt = 0) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: buildPrompt(items) }] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 2048 },
+        generationConfig: { temperature: 0, maxOutputTokens: 4096 },
       }),
       signal,
     }
@@ -108,31 +140,15 @@ async function callGemini(items, apiKey, signal, attempt = 0) {
   }
   const data = await res.json()
 
-  // Safety block
   if (data.candidates?.[0]?.finishReason === 'SAFETY') {
     throw new Error('Odpowiedź zablokowana przez filtr bezpieczeństwa Google')
   }
 
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text || ''
-  const stripped = text.replace(/```(?:json)?/gi, '').replace(/```/g, '').trim()
+  const result = extractJsonArray(text)
 
-  // 1. Szukaj bezpośredniej tablicy
-  const arrayMatch = stripped.match(/\[[\s\S]*\]/)
-  if (arrayMatch) {
-    try { return JSON.parse(arrayMatch[0]) } catch { /* spróbuj dalej */ }
-  }
+  if (result) return result
 
-  // 2. Szukaj tablicy zanurzonej w obiekcie: {"results": [...]} lub {"categories": [...]}
-  const objMatch = stripped.match(/\{[\s\S]*\}/)
-  if (objMatch) {
-    try {
-      const obj = JSON.parse(objMatch[0])
-      const arr = Object.values(obj).find(v => Array.isArray(v))
-      if (arr) return arr
-    } catch { /* spróbuj dalej */ }
-  }
-
-  // 3. Ponów próbę (model dostał zły dzień)
   if (attempt < 2) {
     await new Promise(r => setTimeout(r, 1200 * (attempt + 1)))
     return callGemini(items, apiKey, signal, attempt + 1)
