@@ -116,6 +116,22 @@
 }
 .salaryBtnNew:active { background: rgba(10, 132, 255, 0.25); }
 
+.workHoursBtn {
+  background: rgba(235, 235, 245, 0.08);
+  border: 0.5px solid var(--separator);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  padding: 5px 9px;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+.workHoursBtn:active { background: rgba(235, 235, 245, 0.15); color: var(--text-primary); }
+
 .salaryEditRow {
   display: flex;
   align-items: center;
