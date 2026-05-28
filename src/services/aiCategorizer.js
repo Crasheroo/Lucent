@@ -88,7 +88,7 @@ async function callGemini(items, apiKey, signal, attempt = 0) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: buildPrompt(items) }] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 512 },
+        generationConfig: { temperature: 0, maxOutputTokens: 2048 },
       }),
       signal,
     }
@@ -107,15 +107,38 @@ async function callGemini(items, apiKey, signal, attempt = 0) {
     throw new Error(msg)
   }
   const data = await res.json()
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text || ''
-  const stripped = text.replace(/```(?:json)?/gi, '').replace(/```/g, '')
-  const match = stripped.match(/\[[\s\S]*\]/)
-  if (!match) throw new Error(`Nieoczekiwana odpowiedź modelu: ${text.slice(0, 120)}`)
-  try {
-    return JSON.parse(match[0])
-  } catch {
-    throw new Error(`Błąd parsowania JSON: ${match[0].slice(0, 120)}`)
+
+  // Safety block
+  if (data.candidates?.[0]?.finishReason === 'SAFETY') {
+    throw new Error('Odpowiedź zablokowana przez filtr bezpieczeństwa Google')
   }
+
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text || ''
+  const stripped = text.replace(/```(?:json)?/gi, '').replace(/```/g, '').trim()
+
+  // 1. Szukaj bezpośredniej tablicy
+  const arrayMatch = stripped.match(/\[[\s\S]*\]/)
+  if (arrayMatch) {
+    try { return JSON.parse(arrayMatch[0]) } catch { /* spróbuj dalej */ }
+  }
+
+  // 2. Szukaj tablicy zanurzonej w obiekcie: {"results": [...]} lub {"categories": [...]}
+  const objMatch = stripped.match(/\{[\s\S]*\}/)
+  if (objMatch) {
+    try {
+      const obj = JSON.parse(objMatch[0])
+      const arr = Object.values(obj).find(v => Array.isArray(v))
+      if (arr) return arr
+    } catch { /* spróbuj dalej */ }
+  }
+
+  // 3. Ponów próbę (model dostał zły dzień)
+  if (attempt < 2) {
+    await new Promise(r => setTimeout(r, 1200 * (attempt + 1)))
+    return callGemini(items, apiKey, signal, attempt + 1)
+  }
+
+  throw new Error(`Nieoczekiwana odpowiedź modelu: ${text.slice(0, 120)}`)
 }
 
 export async function aiCategorizeTransactions(transactions, apiKey, merchantCache = {}) {
@@ -168,7 +191,7 @@ async function _runCategorization(transactions, apiKey, signal, merchantCache = 
   }
   const unique = Object.entries(descMap)
 
-  const CHUNK = 40
+  const CHUNK = 25
   for (let offset = 0; offset < unique.length; offset += CHUNK) {
     const chunk = unique.slice(offset, offset + CHUNK)
     const items = chunk.map(([, { tx }], ci) => ({ id: ci, d: tx.description }))
