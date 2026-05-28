@@ -1,5 +1,5 @@
 .page {
-  padding: 0 0 24px;
+  padding: 0 0 40px;
   min-height: 100%;
   background: var(--bg-primary);
 }
@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 20px 20px;
+  padding: 20px 20px 16px;
 }
 
 .greeting {
@@ -39,37 +39,39 @@
 }
 .settingsBtn:active { background: var(--bg-quaternary); color: var(--text-primary); }
 
+/* ── Balance card ────────────────────────────────────────── */
 .balanceCard {
-  margin: 0 16px 16px;
+  margin: 0 16px 12px;
   background: var(--bg-secondary);
   border-radius: var(--border-radius-xl);
-  padding: 24px;
+  padding: 22px 24px 20px;
   border: 0.5px solid var(--separator);
 }
 
 .balanceLabel {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-secondary);
   font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 8px;
+  letter-spacing: 0.6px;
+  margin-bottom: 6px;
 }
 
 .balanceAmount {
-  font-size: 40px;
+  font-size: 42px;
   font-weight: 700;
-  letter-spacing: -1px;
-  margin-bottom: 16px;
+  letter-spacing: -1.5px;
+  margin-bottom: 18px;
+  line-height: 1;
 }
 
 .progressBar {
   width: 100%;
-  height: 6px;
+  height: 4px;
   background: var(--bg-quaternary);
   border-radius: var(--border-radius-full);
   overflow: hidden;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .progressFill {
@@ -85,83 +87,133 @@
   justify-content: space-between;
   align-items: center;
   font-size: 13px;
+}
+
+.balanceMetaSpent {
   color: var(--text-secondary);
 }
 
-.salaryBtn {
-  background: none;
-  border: none;
-  font-size: 13px;
-  color: var(--text-secondary);
-  cursor: pointer;
+.balanceMetaSpent strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.balanceMetaBudget {
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+/* ── Forecast row ─────────────────────────────────────────── */
+.forecastRow {
   display: flex;
-  align-items: center;
-  padding: 0;
-  transition: color 0.15s;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--separator);
+  flex-wrap: wrap;
 }
-.salaryBtn:active { color: var(--text-primary); }
 
-.salaryBtnNew {
-  background: rgba(10, 132, 255, 0.15);
-  border: 1px solid rgba(10, 132, 255, 0.4);
-  border-radius: 8px;
+.forecastLabel {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.forecastValue {
   font-size: 13px;
   font-weight: 600;
-  color: #0a84ff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  padding: 5px 10px;
-  transition: background 0.15s;
 }
-.salaryBtnNew:active { background: rgba(10, 132, 255, 0.25); }
 
-.workHoursBtn {
-  background: rgba(235, 235, 245, 0.08);
-  border: 0.5px solid var(--separator);
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  cursor: pointer;
+.forecastDiff {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+
+/* ── Quick action chips ───────────────────────────────────── */
+.quickActions {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px;
+  margin-bottom: 16px;
+}
+
+.chipPrimary {
+  flex: 1;
   display: flex;
   align-items: center;
-  padding: 5px 9px;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 14px;
+  background: var(--accent-blue);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: var(--border-radius-full);
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+  letter-spacing: -0.1px;
+  white-space: nowrap;
+}
+.chipPrimary:active { opacity: 0.82; transform: scale(0.97); }
+
+.chipSalary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 11px 14px;
+  background: rgba(10, 132, 255, 0.12);
+  border: 1px solid rgba(10, 132, 255, 0.35);
+  border-radius: var(--border-radius-full);
+  color: #0a84ff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+.chipSalary:active { background: rgba(10, 132, 255, 0.22); }
+
+.chipSalarySet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 11px 14px;
+  background: var(--bg-tertiary);
+  border: 0.5px solid var(--separator);
+  border-radius: var(--border-radius-full);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
   transition: background 0.15s, color 0.15s;
   white-space: nowrap;
 }
-.workHoursBtn:active { background: rgba(235, 235, 245, 0.15); color: var(--text-primary); }
+.chipSalarySet:active { background: var(--bg-quaternary); color: var(--text-primary); }
 
-.salaryEditRow {
+.chipSecondary {
   display: flex;
   align-items: center;
-  gap: 6px;
-}
-
-.salaryEditInput {
-  width: 110px;
-  padding: 3px 8px;
+  justify-content: center;
+  gap: 5px;
+  padding: 11px 14px;
+  background: var(--bg-tertiary);
+  border: 0.5px solid var(--separator);
+  border-radius: var(--border-radius-full);
+  color: var(--text-secondary);
   font-size: 13px;
-  background: rgba(255,255,255,0.1);
-  border: 1px solid rgba(255,255,255,0.25);
-  border-radius: 6px;
-  color: var(--text-primary);
-  text-align: right;
-}
-
-.salaryEditSave {
-  background: #30d158;
-  border: none;
-  border-radius: 6px;
-  color: white;
-  font-size: 13px;
-  font-weight: 700;
-  padding: 3px 8px;
+  font-weight: 500;
   cursor: pointer;
-  line-height: 1.4;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
 }
+.chipSecondary:active { background: var(--bg-quaternary); color: var(--text-primary); }
 
-/* ── Status banner ──────────────────────────────────────── */
+/* ── Status banner ────────────────────────────────────────── */
 .statusBanner {
   margin: 0 16px 16px;
   padding: 11px 16px;
@@ -171,6 +223,7 @@
   line-height: 1.4;
 }
 
+/* ── Stats row ────────────────────────────────────────────── */
 .statsRow {
   display: flex;
   gap: 10px;
@@ -208,29 +261,7 @@
   margin-top: 2px;
 }
 
-.addBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 16px 24px;
-  padding: 15px;
-  background: var(--accent-blue);
-  color: white;
-  font-size: 16px;
-  font-weight: 600;
-  border-radius: var(--border-radius-full);
-  cursor: pointer;
-  border: none;
-  transition: opacity 0.15s, transform 0.1s;
-  letter-spacing: -0.2px;
-}
-
-.addBtn:active {
-  transform: scale(0.97);
-  opacity: 0.85;
-}
-
+/* ── Recent expenses section ─────────────────────────────── */
 .section {
   padding: 0 16px;
 }
@@ -337,7 +368,7 @@
   text-align: center;
 }
 
-/* Goal widget */
+/* ── Goal widget ─────────────────────────────────────────── */
 .goalWidget {
   margin: 0 16px 16px;
   background: var(--bg-secondary);
@@ -397,15 +428,15 @@
 }
 
 .goalWidgetTrack {
-  height: 5px;
+  height: 4px;
   background: rgba(255,255,255,0.08);
-  border-radius: 3px;
+  border-radius: 2px;
   overflow: hidden;
 }
 
 .goalWidgetFill {
   height: 100%;
-  border-radius: 3px;
+  border-radius: 2px;
   transition: width 0.4s ease;
   min-width: 4px;
   transform-origin: left;
@@ -434,35 +465,28 @@
 }
 .goalWidgetEmpty:active { border-color: rgba(235,235,245,0.4); }
 
-/* ── Forecast row (inside balance card) ──────────────────── */
-.forecastRow {
+.goalWidgetFooter {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 0.5px solid var(--separator);
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
-.forecastLabel {
-  font-size: 12px;
-  color: var(--text-tertiary);
+.goalAddBtn {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 20px;
+  border: 1px solid;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
   white-space: nowrap;
 }
+.goalAddBtn:active { opacity: 0.7; }
 
-.forecastValue {
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.forecastDiff {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-tertiary);
-}
-
-/* ── Budget alerts widget ────────────────────────────────── */
+/* ── Budget alerts widget ─────────────────────────────────── */
 .budgetWidget {
   margin: 0 16px 16px;
   background: var(--bg-secondary);
@@ -549,29 +573,7 @@
 }
 .budgetWidgetEmpty:active { border-color: rgba(235,235,245,0.4); }
 
-/* ── Goal widget footer ─────────────────────────────────── */
-.goalWidgetFooter {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.goalAddBtn {
-  flex-shrink: 0;
-  padding: 6px 12px;
-  border-radius: 20px;
-  border: 1px solid;
-  background: none;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity 0.15s;
-  white-space: nowrap;
-}
-.goalAddBtn:active { opacity: 0.7; }
-
-/* ── Shared modal (salary + goal) ───────────────────────── */
+/* ── Shared modals ────────────────────────────────────────── */
 .modalBackdrop {
   position: fixed;
   inset: 0;
@@ -695,80 +697,40 @@
 }
 .modalSave:active { opacity: 0.85; }
 
-/* ── Responsive: tablet + desktop ────────────────────────── */
-@media (min-width: 768px) {
-  .header {
-    padding: 24px 24px 20px;
-  }
-
-  .balanceCard {
-    margin: 0 20px 16px;
-  }
-
-  .balanceAmount {
-    font-size: 48px;
-  }
-
-  .statsRow {
-    padding: 0 20px;
-    gap: 12px;
-  }
-
-  .addBtn {
-    margin: 0 20px 24px;
-  }
-
-  .section {
-    padding: 0 20px;
-  }
-
-  .goalWidget,
-  .goalWidgetEmpty,
-  .budgetWidget,
-  .budgetWidgetEmpty,
-  .statusBanner {
-    margin-left: 20px;
-    margin-right: 20px;
-  }
-
-  .goalWidgetEmpty,
-  .budgetWidgetEmpty {
-    width: calc(100% - 40px);
-  }
+@keyframes barIn {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
 }
 
-@media (min-width: 1280px) {
-  .header {
-    padding: 28px 32px 24px;
-  }
-
-  .balanceCard {
-    margin: 0 28px 20px;
-  }
-
-  .statsRow {
-    padding: 0 28px;
-  }
-
-  .addBtn {
-    margin: 0 28px 28px;
-  }
-
-  .section {
-    padding: 0 28px;
-  }
-
+/* ── Responsive: tablet ──────────────────────────────────── */
+@media (min-width: 768px) {
+  .header { padding: 24px 24px 20px; }
+  .balanceCard { margin: 0 20px 12px; }
+  .balanceAmount { font-size: 48px; }
+  .quickActions { padding: 0 20px; }
+  .statsRow { padding: 0 20px; gap: 12px; }
+  .section { padding: 0 20px; }
   .goalWidget,
   .goalWidgetEmpty,
   .budgetWidget,
   .budgetWidgetEmpty,
-  .statusBanner {
-    margin-left: 28px;
-    margin-right: 28px;
-  }
-
+  .statusBanner { margin-left: 20px; margin-right: 20px; }
   .goalWidgetEmpty,
-  .budgetWidgetEmpty {
-    width: calc(100% - 56px);
-  }
+  .budgetWidgetEmpty { width: calc(100% - 40px); }
+}
+
+/* ── Responsive: desktop ─────────────────────────────────── */
+@media (min-width: 1280px) {
+  .header { padding: 28px 32px 24px; }
+  .balanceCard { margin: 0 28px 12px; }
+  .quickActions { padding: 0 28px; }
+  .statsRow { padding: 0 28px; }
+  .section { padding: 0 28px; }
+  .goalWidget,
+  .goalWidgetEmpty,
+  .budgetWidget,
+  .budgetWidgetEmpty,
+  .statusBanner { margin-left: 28px; margin-right: 28px; }
+  .goalWidgetEmpty,
+  .budgetWidgetEmpty { width: calc(100% - 56px); }
 }

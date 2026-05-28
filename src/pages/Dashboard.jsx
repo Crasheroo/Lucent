@@ -41,7 +41,6 @@ export default function Dashboard() {
     (ms) => ms.year === periodYear && ms.month === periodMonth
   )
 
-  // Use pay period expenses (respects salary day)
   const monthExpenses = useMemo(() => {
     return expenses.filter(e => {
       const d = new Date(e.date)
@@ -58,7 +57,6 @@ export default function Dashboard() {
 
   const displayedRemaining = useCountUp(remaining)
 
-  // ── Daily budget & streak ────────────────────────────────
   const daysInPeriod = Math.max(1, Math.round((payPeriod.end - payPeriod.start) / 86_400_000) + 1)
   const dailyBudget  = currentSalary > 0 ? currentSalary / daysInPeriod : 0
   const todayStr     = now.toISOString().slice(0, 10)
@@ -88,7 +86,7 @@ export default function Dashboard() {
       longest:         Math.max(newCount, streak.longest || 0),
       lastCheckedDate: tStr,
     })
-  }, [currentSalary]) // runs once on mount; re-evaluates if salary changes
+  }, [currentSalary])
 
   const statusBanner = useMemo(() => {
     if (currentSalary === 0) return null
@@ -103,13 +101,11 @@ export default function Dashboard() {
     return { text: `Na razie w porządku — ${fmt(remaining)} do dyspozycji`, color: '#30d158', bg: 'rgba(48,209,88,0.08)' }
   }, [currentSalary, spentPercent, remaining, savingsRate, fmt])
 
-  // ── Pay-period-end spending forecast ────────────────────────────────
   const forecast = useMemo(() => {
     const salaryDay  = profile?.salaryDay ?? 1
     const periodDays = Math.round((payPeriod.end - payPeriod.start) / 86_400_000) + 1
     const elapsedDays = Math.max(1, Math.round((now - payPeriod.start) / 86_400_000) + 1)
 
-    // Średnia z ostatnich 3 kompletnych okresów
     const historicalTotals = []
     for (let i = 1; i <= 3; i++) {
       const ref = new Date(now)
@@ -124,7 +120,6 @@ export default function Dashboard() {
       ? historicalTotals.reduce((s, v) => s + v, 0) / historicalTotals.length
       : null
 
-    // Bez historii i mało danych w bieżącym okresie → nie pokazuj
     if (historicalAvg === null && (elapsedDays < 5 || monthExpenses.length === 0)) return null
 
     const currentProjected = expensesTotal > 0
@@ -133,7 +128,6 @@ export default function Dashboard() {
 
     let projected
     if (historicalAvg !== null) {
-      // Płynne przejście: pierwsze dni → historia, po 25 dniu → tylko bieżący okres
       const histWeight = Math.max(0, Math.min(1, (25 - elapsedDays) / 20))
       projected = Math.round(historicalAvg * histWeight + currentProjected * (1 - histWeight))
     } else {
@@ -144,7 +138,6 @@ export default function Dashboard() {
     return { projected, diff }
   }, [payPeriod.start.getTime(), payPeriod.end.getTime(), expensesTotal, currentSalary, monthExpenses.length, expenses, profile?.salaryDay])
 
-  // ── Budget widget: categories near/over limit ────────────────────────
   const budgetAlerts = useMemo(() => {
     const catSpending = {}
     monthExpenses.forEach(e => {
@@ -215,58 +208,70 @@ export default function Dashboard() {
         <p className={styles.balanceAmount} style={{ color: remaining >= 0 ? '#30d158' : '#ff453a' }}>
           {fmt(displayedRemaining)}
         </p>
-        <div className={styles.progressBar}>
-          <div
-            className={styles.progressFill}
-            style={{
-              width: `${spentPercent}%`,
-              background: spentPercent > 90 ? '#ff453a' : spentPercent > 70 ? '#ff9f0a' : '#30d158',
-            }}
-          />
-        </div>
-        <div className={styles.balanceMeta}>
-          <span>{t.dashboard.spent}: {fmt(totalSpent)}</span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button
-              className={salarySetThisMonth ? styles.salaryBtn : styles.salaryBtnNew}
-              onClick={() => { setSalaryInput(String(currentSalary || '')); setShowSalaryModal(true) }}
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" style={{ marginRight: 5, flexShrink: 0 }}>
-                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-              {salarySetThisMonth ? `${t.dashboard.salaryPrefix}: ${fmt(currentSalary)}` : t.dashboard.enterSalary}
-            </button>
-            <button
-              className={styles.workHoursBtn}
-              onClick={() => navigate('/work-hours')}
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" style={{ marginRight: 4 }}>
-                <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2"/>
-                <path d="M12 7v5l3 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-              </svg>
-              Godziny
-            </button>
+
+        {currentSalary > 0 && (
+          <div className={styles.progressBar}>
+            <div
+              className={styles.progressFill}
+              style={{
+                width: `${spentPercent}%`,
+                background: spentPercent > 90 ? '#ff453a' : spentPercent > 70 ? '#ff9f0a' : '#30d158',
+              }}
+            />
           </div>
+        )}
+
+        <div className={styles.balanceMeta}>
+          <span className={styles.balanceMetaSpent}>{t.dashboard.spent}: <strong>{fmt(totalSpent)}</strong></span>
+          {currentSalary > 0 && (
+            <span className={styles.balanceMetaBudget}>z {fmt(currentSalary)}</span>
+          )}
         </div>
 
-        {/* Forecast row */}
         {forecast && (
           <div className={styles.forecastRow}>
-            <span className={styles.forecastLabel}>Prognoza do końca miesiąca:</span>
-            <span
-              className={styles.forecastValue}
-              style={{ color: forecast.diff > 0 ? '#ff453a' : '#30d158' }}
-            >
+            <span className={styles.forecastLabel}>Prognoza:</span>
+            <span className={styles.forecastValue} style={{ color: forecast.diff > 0 ? '#ff453a' : '#30d158' }}>
               ~{fmt(forecast.projected)}
               {currentSalary > 0 && (
                 <span className={styles.forecastDiff}>
-                  {' '}({forecast.diff > 0 ? '+' : ''}{fmt(Math.abs(forecast.diff))} {forecast.diff > 0 ? 'powyżej' : 'poniżej'} budżetu)
+                  {' '}({forecast.diff > 0 ? '+' : ''}{fmt(Math.abs(forecast.diff))} {forecast.diff > 0 ? 'powyżej' : 'poniżej'})
                 </span>
               )}
             </span>
           </div>
         )}
+      </div>
+
+      {/* Quick actions */}
+      <div className={styles.quickActions}>
+        <button className={styles.chipPrimary} onClick={() => setShowQuickAdd(true)}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+            <line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+            <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+          </svg>
+          {t.dashboard.addExpense}
+        </button>
+
+        <button
+          className={salarySetThisMonth ? styles.chipSalarySet : styles.chipSalary}
+          onClick={() => { setSalaryInput(String(currentSalary || '')); setShowSalaryModal(true) }}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="5" width="20" height="14" rx="3" stroke="currentColor" strokeWidth="1.8"/>
+            <path d="M2 10h20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+            <path d="M6 15h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+          </svg>
+          {salarySetThisMonth ? fmt(currentSalary) : 'Wypłata'}
+        </button>
+
+        <button className={styles.chipSecondary} onClick={() => navigate('/work-hours')}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8"/>
+            <path d="M12 7v5l3 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          Godziny
+        </button>
       </div>
 
       {/* Onboarding checklist */}
@@ -351,15 +356,6 @@ export default function Dashboard() {
         </button>
       ) : null}
 
-      {/* Quick add */}
-      <button className={styles.addBtn} onClick={() => setShowQuickAdd(true)}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <line x1="12" y1="5" x2="12" y2="19" stroke="white" strokeWidth="2.5" strokeLinecap="round"/>
-          <line x1="5" y1="12" x2="19" y2="12" stroke="white" strokeWidth="2.5" strokeLinecap="round"/>
-        </svg>
-        {t.dashboard.addExpense}
-      </button>
-
       {/* Goal widget */}
       {topGoal ? (
         <div className={styles.goalWidget} onClick={() => navigate('/goals')}>
@@ -434,6 +430,7 @@ export default function Dashboard() {
           </div>
         )}
       </div>
+
       {showQuickAdd && <QuickAddModal onClose={() => setShowQuickAdd(false)} />}
 
       {showSalaryModal && (
