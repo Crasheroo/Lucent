@@ -34,8 +34,7 @@ function filterCustomCategories(arr) {
 
 export function validateCloudData(raw) {
   if (!raw || typeof raw !== 'object') return {}
-  return {
-    profile:          (raw.profile && typeof raw.profile === 'object') ? raw.profile : undefined,
+  const out = {
     expenses:         filterExpenses(raw.expenses),
     incomes:          Array.isArray(raw.incomes) ? raw.incomes : [],
     recurring:        filterRecurring(raw.recurring),
@@ -43,8 +42,11 @@ export function validateCloudData(raw) {
     monthlySalaries:  Array.isArray(raw.monthlySalaries) ? raw.monthlySalaries : [],
     categoryBudgets:  (raw.categoryBudgets && typeof raw.categoryBudgets === 'object') ? raw.categoryBudgets : {},
     customCategories: filterCustomCategories(raw.customCategories),
-    settings:         (raw.settings && typeof raw.settings === 'object') ? raw.settings : undefined,
   }
+  // Only include profile/settings if valid — avoids overwriting store defaults with undefined
+  if (raw.profile && typeof raw.profile === 'object') out.profile = raw.profile
+  if (raw.settings && typeof raw.settings === 'object') out.settings = raw.settings
+  return out
 }
 
 // ── Keys excluded from cloud sync ────────────────────────────────────
