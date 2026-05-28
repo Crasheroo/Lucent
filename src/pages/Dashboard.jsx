@@ -10,18 +10,67 @@ import QuickAddModal from '../components/QuickAddModal.jsx'
 import OnboardingChecklist from '../components/OnboardingChecklist.jsx'
 import styles from './Dashboard.module.css'
 
-function StickerDisplay({ value, fallback, size = 30 }) {
-  const isImage = value && (value.startsWith('data:') || value.startsWith('blob:'))
-  if (isImage) {
-    return (
-      <img
-        src={value}
-        alt="sticker"
-        style={{ width: size, height: size, objectFit: 'contain', borderRadius: '50%' }}
-      />
-    )
-  }
-  return <span style={{ fontSize: size * 0.9, lineHeight: 1 }}>{value || fallback}</span>
+function BudgetFace({ state = 'happy' }) {
+  const animClass = state === 'happy' ? styles.faceHappy : state === 'scared' ? styles.faceScared : styles.faceBroken
+  return (
+    <svg width="50" height="50" viewBox="0 0 48 48" className={animClass} style={{ overflow: 'visible' }}>
+      {/* Face */}
+      <circle cx="24" cy="24" r="22" fill="#ffd60a" />
+
+      {/* Cheeks */}
+      {state !== 'broken' && <>
+        <circle cx="12" cy="29" r="4.5" fill="rgba(255,80,80,0.22)" />
+        <circle cx="36" cy="29" r="4.5" fill="rgba(255,80,80,0.22)" />
+      </>}
+
+      {/* Eyes — happy */}
+      {state === 'happy' && <>
+        <path d="M13 20 Q17 15 21 20" stroke="#2d2d2d" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <path d="M27 20 Q31 15 35 20" stroke="#2d2d2d" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+      </>}
+
+      {/* Eyes — scared */}
+      {state === 'scared' && <>
+        <circle cx="17" cy="20" r="5" fill="white"/>
+        <circle cx="31" cy="20" r="5" fill="white"/>
+        <circle cx="17" cy="21" r="2.5" fill="#1a1a1a"/>
+        <circle cx="31" cy="21" r="2.5" fill="#1a1a1a"/>
+        <circle cx="18.5" cy="19" r="1" fill="white"/>
+        <circle cx="32.5" cy="19" r="1" fill="white"/>
+        {/* Eyebrows scared */}
+        <path d="M11 14 Q17 10 21 13" stroke="#2d2d2d" strokeWidth="2" fill="none" strokeLinecap="round"/>
+        <path d="M27 13 Q31 10 37 14" stroke="#2d2d2d" strokeWidth="2" fill="none" strokeLinecap="round"/>
+      </>}
+
+      {/* Eyes — broken (X) */}
+      {state === 'broken' && <>
+        <line x1="12" y1="16" x2="20" y2="24" stroke="#2d2d2d" strokeWidth="2.5" strokeLinecap="round"/>
+        <line x1="20" y1="16" x2="12" y2="24" stroke="#2d2d2d" strokeWidth="2.5" strokeLinecap="round"/>
+        <line x1="28" y1="16" x2="36" y2="24" stroke="#2d2d2d" strokeWidth="2.5" strokeLinecap="round"/>
+        <line x1="36" y1="16" x2="28" y2="24" stroke="#2d2d2d" strokeWidth="2.5" strokeLinecap="round"/>
+        {/* Eyebrows broken */}
+        <path d="M11 13 Q17 17 21 15" stroke="#2d2d2d" strokeWidth="2" fill="none" strokeLinecap="round"/>
+        <path d="M27 15 Q31 17 37 13" stroke="#2d2d2d" strokeWidth="2" fill="none" strokeLinecap="round"/>
+        {/* Tear */}
+        <ellipse cx="16" cy="28" rx="2" ry="3" fill="rgba(80,140,255,0.75)" className={styles.tearDrop}/>
+      </>}
+
+      {/* Mouth — happy */}
+      {state === 'happy' && (
+        <path d="M14 31 Q24 39 34 31" stroke="#2d2d2d" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+      )}
+
+      {/* Mouth — scared */}
+      {state === 'scared' && (
+        <path d="M16 34 Q20 31 24 34 Q28 37 32 34" stroke="#2d2d2d" strokeWidth="2" fill="none" strokeLinecap="round"/>
+      )}
+
+      {/* Mouth — broken */}
+      {state === 'broken' && (
+        <path d="M14 37 Q24 31 34 37" stroke="#2d2d2d" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+      )}
+    </svg>
+  )
 }
 
 export default function Dashboard() {
@@ -111,20 +160,14 @@ export default function Dashboard() {
     if (hintDismissed && statusBanner) setHintDismissed(false)
   }
 
-  // Sticker logic
   const budgetRingColor = spentPercent < 70 ? '#30d158' : spentPercent <= 85 ? '#ff9f0a' : '#ff453a'
-  const stickerValue =
-    spentPercent < 70
-      ? (settings?.stickerGood || null)
-      : spentPercent <= 85
-      ? (settings?.stickerWarn || null)
-      : (settings?.stickerBad  || null)
-  const stickerFallback = spentPercent < 70 ? '😊' : spentPercent <= 85 ? '😰' : '😢'
+  const faceState = spentPercent < 70 ? 'happy' : spentPercent <= 85 ? 'scared' : 'broken'
 
-  // Expense ring fill
-  const expensesRingPct = currentSalary > 0
-    ? Math.min(expensesTotal / currentSalary, 1) * 100
-    : Math.min(monthExpenses.length * 8, 100)
+  const txCount = monthExpenses.length
+  const txLabel = txCount === 1 ? 'transakcja' : txCount >= 2 && txCount <= 4 ? 'transakcje' : 'transakcji'
+  const expenseMsg = txCount === 0
+    ? 'Brak wydatków w tym miesiącu 🎉'
+    : `Wydałeś już ${fmt(expensesTotal)} — ${txCount} ${txLabel}`
 
   const handleSalarySave = () => {
     const val = Number(salaryInput)
@@ -191,20 +234,20 @@ export default function Dashboard() {
         />
       )}
 
-      {/* Three ring charts */}
+      {/* Two ring charts */}
       <div className={styles.ringsRow}>
 
-        {/* Ring 1: Budget */}
+        {/* Ring 1: Budget + animated face */}
         <button
           className={styles.ringCard}
           onClick={() => { setSalaryInput(String(currentSalary || '')); setShowSalaryModal(true) }}
         >
           <div className={styles.ringChartWrap}>
-            <PieChart width={110} height={110}>
+            <PieChart width={130} height={130}>
               <Pie
                 data={ringData(spentPercent)}
-                cx={55} cy={55}
-                innerRadius={40} outerRadius={52}
+                cx={65} cy={65}
+                innerRadius={48} outerRadius={62}
                 startAngle={90} endAngle={-270}
                 dataKey="value"
                 strokeWidth={0}
@@ -214,7 +257,7 @@ export default function Dashboard() {
               </Pie>
             </PieChart>
             <div className={styles.ringStickerCenter}>
-              <StickerDisplay value={stickerValue} fallback={stickerFallback} size={34} />
+              <BudgetFace state={faceState} />
             </div>
           </div>
           <p className={styles.ringLabel}>Budżet</p>
@@ -239,11 +282,11 @@ export default function Dashboard() {
               style={{ cursor: 'pointer' }}
               onClick={() => navigate('/goals')}
             >
-              <PieChart width={110} height={110}>
+              <PieChart width={130} height={130}>
                 <Pie
                   data={ringData(topGoalPct)}
-                  cx={55} cy={55}
-                  innerRadius={40} outerRadius={52}
+                  cx={65} cy={65}
+                  innerRadius={48} outerRadius={62}
                   startAngle={90} endAngle={-270}
                   dataKey="value"
                   strokeWidth={0}
@@ -253,13 +296,13 @@ export default function Dashboard() {
                 </Pie>
               </PieChart>
               <div className={styles.ringStickerCenter}>
-                <span style={{ fontSize: 22, lineHeight: 1 }}>{topGoal.icon}</span>
-                <span style={{ fontSize: 11, fontWeight: 700, color: topGoal.color, lineHeight: 1.3 }}>
+                <span style={{ fontSize: 26, lineHeight: 1 }}>{topGoal.icon}</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: topGoal.color, lineHeight: 1.3 }}>
                   {topGoalPct.toFixed(0)}%
                 </span>
               </div>
             </div>
-            <p className={styles.ringLabel} style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <p className={styles.ringLabel} style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {topGoal.name}
             </p>
             <p className={styles.ringSubLabel}>{fmt(topGoal.currentAmount)} / {fmt(topGoal.targetAmount)}</p>
@@ -267,11 +310,11 @@ export default function Dashboard() {
         ) : (
           <button className={styles.ringCard} onClick={() => navigate('/goals')}>
             <div className={styles.ringChartWrap}>
-              <PieChart width={110} height={110}>
+              <PieChart width={130} height={130}>
                 <Pie
                   data={[{ value: 100 }]}
-                  cx={55} cy={55}
-                  innerRadius={40} outerRadius={52}
+                  cx={65} cy={65}
+                  innerRadius={48} outerRadius={62}
                   startAngle={90} endAngle={-270}
                   dataKey="value"
                   strokeWidth={0}
@@ -280,7 +323,7 @@ export default function Dashboard() {
                 </Pie>
               </PieChart>
               <div className={styles.ringStickerCenter}>
-                <span style={{ fontSize: 28 }}>🎯</span>
+                <span style={{ fontSize: 32 }}>🎯</span>
               </div>
             </div>
             <p className={styles.ringLabel}>Cel</p>
@@ -288,32 +331,14 @@ export default function Dashboard() {
           </button>
         )}
 
-        {/* Ring 3: Expenses */}
-        <div className={styles.ringCard} style={{ cursor: 'default' }}>
-          <div className={styles.ringChartWrap}>
-            <PieChart width={110} height={110}>
-              <Pie
-                data={ringData(expensesRingPct)}
-                cx={55} cy={55}
-                innerRadius={40} outerRadius={52}
-                startAngle={90} endAngle={-270}
-                dataKey="value"
-                strokeWidth={0}
-              >
-                <Cell fill="var(--accent-blue)" />
-                <Cell fill="rgba(255,255,255,0.07)" />
-              </Pie>
-            </PieChart>
-            <div className={styles.ringStickerCenter}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)', textAlign: 'center', lineHeight: 1.2, maxWidth: 74, overflow: 'hidden', display: 'block', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {fmt(expensesTotal)}
-              </span>
-            </div>
-          </div>
-          <p className={styles.ringLabel}>Wydatki</p>
-          <p className={styles.ringSubLabel}>{monthExpenses.length} {monthExpenses.length === 1 ? 'transakcja' : 'transakcji'}</p>
-        </div>
+      </div>
 
+      {/* Lucent expense message */}
+      <div className={styles.expenseMsg}>
+        <div className={styles.expenseMsgAvatar}>L</div>
+        <div className={styles.expenseMsgBubble}>
+          {expenseMsg}
+        </div>
       </div>
 
       {/* Quick action chips */}
