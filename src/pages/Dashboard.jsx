@@ -121,10 +121,6 @@ export default function Dashboard() {
   const [goalAddInput, setGoalAddInput] = useState('')
   const [hintDismissed, setHintDismissed] = useState(false)
 
-  // Reset dismiss state when a different banner appears
-  const statusBannerText = statusBanner?.text ?? null
-  useEffect(() => { setHintDismissed(false) }, [statusBannerText])
-
   const now = new Date()
   const monthName = t.months[now.getMonth()]
   const payPeriod = getPayPeriod(now, profile?.salaryDay ?? 1)
@@ -186,6 +182,10 @@ export default function Dashboard() {
       return { text: `Wydałeś ${spentPercent.toFixed(0)}% budżetu — miej oko na wydatki`, color: '#ff9f0a', bg: 'rgba(255,159,10,0.12)' }
     return null
   }, [currentSalary, spentPercent, remaining, fmt])
+
+  // Reset hint when banner content changes
+  const statusBannerText = statusBanner?.text ?? null
+  useEffect(() => { setHintDismissed(false) }, [statusBannerText])
 
   const budgetRingColor = spentPercent < 70 ? '#30d158' : spentPercent <= 85 ? '#ff9f0a' : '#ff453a'
   const faceState = spentPercent < 70 ? 'happy' : spentPercent <= 85 ? 'scared' : 'broken'
