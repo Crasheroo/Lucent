@@ -11,64 +11,94 @@ import OnboardingChecklist from '../components/OnboardingChecklist.jsx'
 import styles from './Dashboard.module.css'
 
 function BudgetFace({ state = 'happy' }) {
-  const animClass = state === 'happy' ? styles.faceHappy : state === 'scared' ? styles.faceScared : styles.faceBroken
+  const cls = state === 'happy' ? styles.faceHappy
+            : state === 'scared' ? styles.faceScared
+            : styles.faceBroken
+  const id = state
+
   return (
-    <svg width="50" height="50" viewBox="0 0 48 48" className={animClass} style={{ overflow: 'visible' }}>
-      {/* Face */}
-      <circle cx="24" cy="24" r="22" fill="#ffd60a" />
+    <svg
+      width="56" height="56"
+      viewBox="0 0 56 56"
+      className={cls}
+      style={{ overflow: 'visible', display: 'block' }}
+    >
+      <defs>
+        <radialGradient id={`face_${id}`} cx="36%" cy="28%" r="68%">
+          <stop offset="0%"   stopColor="#ffe566"/>
+          <stop offset="100%" stopColor="#f5c000"/>
+        </radialGradient>
+        <radialGradient id={`eye_${id}`} cx="30%" cy="25%" r="75%">
+          <stop offset="0%"   stopColor="#ffffff"/>
+          <stop offset="100%" stopColor="#e0e0e0"/>
+        </radialGradient>
+      </defs>
 
-      {/* Cheeks */}
-      {state !== 'broken' && <>
-        <circle cx="12" cy="29" r="4.5" fill="rgba(255,80,80,0.22)" />
-        <circle cx="36" cy="29" r="4.5" fill="rgba(255,80,80,0.22)" />
-      </>}
+      {/* Drop shadow */}
+      <ellipse cx="28" cy="53" rx="16" ry="2.5" fill="rgba(0,0,0,0.14)"/>
 
-      {/* Eyes — happy */}
+      {/* Face disc */}
+      <circle cx="28" cy="26" r="24" fill={`url(#face_${id})`}/>
+      <circle cx="28" cy="26" r="24" fill="none" stroke="rgba(140,90,0,0.18)" strokeWidth="0.8"/>
+
+      {/* ── HAPPY ── */}
       {state === 'happy' && <>
-        <path d="M13 20 Q17 15 21 20" stroke="#2d2d2d" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
-        <path d="M27 20 Q31 15 35 20" stroke="#2d2d2d" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        {/* Rosy cheeks */}
+        <circle cx="13" cy="33" r="7"   fill="rgba(255,85,65,0.22)"/>
+        <circle cx="43" cy="33" r="7"   fill="rgba(255,85,65,0.22)"/>
+        {/* Squinting happy eyes (upward arcs) */}
+        <path d="M11 23 C14 15, 23 15, 26 23"
+              stroke="#3d2200" strokeWidth="2.8" fill="none" strokeLinecap="round"/>
+        <path d="M30 23 C33 15, 42 15, 45 23"
+              stroke="#3d2200" strokeWidth="2.8" fill="none" strokeLinecap="round"/>
+        {/* Big smile with subtle fill */}
+        <path d="M13 33 Q28 46 43 33"
+              stroke="#3d2200" strokeWidth="2.5"
+              fill="rgba(220,110,70,0.18)"
+              strokeLinecap="round" strokeLinejoin="round"/>
       </>}
 
-      {/* Eyes — scared */}
+      {/* ── SCARED ── */}
       {state === 'scared' && <>
-        <circle cx="17" cy="20" r="5" fill="white"/>
-        <circle cx="31" cy="20" r="5" fill="white"/>
-        <circle cx="17" cy="21" r="2.5" fill="#1a1a1a"/>
-        <circle cx="31" cy="21" r="2.5" fill="#1a1a1a"/>
-        <circle cx="18.5" cy="19" r="1" fill="white"/>
-        <circle cx="32.5" cy="19" r="1" fill="white"/>
-        {/* Eyebrows scared */}
-        <path d="M11 14 Q17 10 21 13" stroke="#2d2d2d" strokeWidth="2" fill="none" strokeLinecap="round"/>
-        <path d="M27 13 Q31 10 37 14" stroke="#2d2d2d" strokeWidth="2" fill="none" strokeLinecap="round"/>
+        {/* Brows raised inward */}
+        <path d="M9  17 Q17 11 23 15" stroke="#3d2200" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <path d="M33 15 Q39 11 47 17" stroke="#3d2200" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        {/* Wide open eyes */}
+        <circle cx="19" cy="26" r="7"   fill={`url(#eye_${id})`}/>
+        <circle cx="37" cy="26" r="7"   fill={`url(#eye_${id})`}/>
+        {/* Pupils — slightly upward (scared gaze) */}
+        <circle cx="20" cy="25" r="3.3" fill="#2d1a00"/>
+        <circle cx="36" cy="25" r="3.3" fill="#2d1a00"/>
+        {/* Glints */}
+        <circle cx="21.5" cy="23" r="1.4" fill="white"/>
+        <circle cx="37.5" cy="23" r="1.4" fill="white"/>
+        {/* Nervous wavy mouth */}
+        <path d="M18 38 Q22 35 28 38 Q34 41 38 38"
+              stroke="#3d2200" strokeWidth="2.3" fill="none" strokeLinecap="round"/>
       </>}
 
-      {/* Eyes — broken (X) */}
+      {/* ── BROKEN ── */}
       {state === 'broken' && <>
-        <line x1="12" y1="16" x2="20" y2="24" stroke="#2d2d2d" strokeWidth="2.5" strokeLinecap="round"/>
-        <line x1="20" y1="16" x2="12" y2="24" stroke="#2d2d2d" strokeWidth="2.5" strokeLinecap="round"/>
-        <line x1="28" y1="16" x2="36" y2="24" stroke="#2d2d2d" strokeWidth="2.5" strokeLinecap="round"/>
-        <line x1="36" y1="16" x2="28" y2="24" stroke="#2d2d2d" strokeWidth="2.5" strokeLinecap="round"/>
-        {/* Eyebrows broken */}
-        <path d="M11 13 Q17 17 21 15" stroke="#2d2d2d" strokeWidth="2" fill="none" strokeLinecap="round"/>
-        <path d="M27 15 Q31 17 37 13" stroke="#2d2d2d" strokeWidth="2" fill="none" strokeLinecap="round"/>
-        {/* Tear */}
-        <ellipse cx="16" cy="28" rx="2" ry="3" fill="rgba(80,140,255,0.75)" className={styles.tearDrop}/>
+        {/* Sad brows — inner corners down */}
+        <path d="M9  17 Q17 22 23 19" stroke="#3d2200" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <path d="M33 19 Q39 22 47 17" stroke="#3d2200" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        {/* Eyes */}
+        <circle cx="19" cy="25" r="6"   fill={`url(#eye_${id})`}/>
+        <circle cx="37" cy="25" r="6"   fill={`url(#eye_${id})`}/>
+        {/* Pupils looking down */}
+        <circle cx="19" cy="27" r="2.9" fill="#2d1a00"/>
+        <circle cx="37" cy="27" r="2.9" fill="#2d1a00"/>
+        {/* Heavy droopy eyelids — face-colour half-moon masks top of eye */}
+        <path d="M13 25 Q19 19 25 25 Z" fill="#f5c200"/>
+        <path d="M31 25 Q37 19 43 25 Z" fill="#f5c200"/>
+        {/* Strong frown */}
+        <path d="M15 39 Q28 32 41 39"
+              stroke="#3d2200" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        {/* Teardrop */}
+        <path d="M16 30 Q12 35 16 40 Q20 35 16 30 Z"
+              fill="rgba(90,165,255,0.88)"
+              className={styles.tearDrop}/>
       </>}
-
-      {/* Mouth — happy */}
-      {state === 'happy' && (
-        <path d="M14 31 Q24 39 34 31" stroke="#2d2d2d" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
-      )}
-
-      {/* Mouth — scared */}
-      {state === 'scared' && (
-        <path d="M16 34 Q20 31 24 34 Q28 37 32 34" stroke="#2d2d2d" strokeWidth="2" fill="none" strokeLinecap="round"/>
-      )}
-
-      {/* Mouth — broken */}
-      {state === 'broken' && (
-        <path d="M14 37 Q24 31 34 37" stroke="#2d2d2d" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
-      )}
     </svg>
   )
 }

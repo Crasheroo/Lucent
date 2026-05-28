@@ -133,51 +133,69 @@
 .ringGoalAddBtn:active { opacity: 0.7; }
 
 /* ── Animated budget face ──────────────────────────────────── */
-@keyframes faceHappyBounce {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  30%       { transform: translateY(-4px) rotate(-3deg); }
-  60%       { transform: translateY(-2px) rotate(2deg); }
+
+/* Happy: gentle float with slight tilt — feels alive */
+@keyframes faceHappyFloat {
+  0%   { transform: translateY(0)    rotate(0deg)   scale(1);    }
+  25%  { transform: translateY(-5px) rotate(-2deg)  scale(1.02); }
+  50%  { transform: translateY(-7px) rotate(0deg)   scale(1.03); }
+  75%  { transform: translateY(-5px) rotate(2deg)   scale(1.02); }
+  100% { transform: translateY(0)    rotate(0deg)   scale(1);    }
 }
 
-@keyframes faceScaredShake {
-  0%, 100% { transform: translateX(0); }
-  20%       { transform: translateX(-3px) rotate(-2deg); }
-  40%       { transform: translateX(3px) rotate(2deg); }
-  60%       { transform: translateX(-2px); }
-  80%       { transform: translateX(2px); }
+/* Scared: rapid jitter — random-feeling trembling */
+@keyframes faceScaredJitter {
+  0%,100% { transform: translate(0,    0)    rotate(0deg);    }
+  10%     { transform: translate(-3px,-1px)  rotate(-2deg);   }
+  20%     { transform: translate(3px,  1px)  rotate(2deg);    }
+  30%     { transform: translate(-2px, 2px)  rotate(-1.5deg); }
+  40%     { transform: translate(2px, -2px)  rotate(1.5deg);  }
+  50%     { transform: translate(-3px,-1px)  rotate(-2deg);   }
+  60%     { transform: translate(3px,  1px)  rotate(2deg);    }
+  70%     { transform: translate(-1px, 2px)  rotate(-1deg);   }
+  80%     { transform: translate(1px, -1px)  rotate(1deg);    }
+  90%     { transform: translate(-2px, 0)    rotate(-1.5deg); }
 }
 
-@keyframes faceBrokenWobble {
-  0%, 100% { transform: rotate(0deg); }
-  25%       { transform: rotate(-4deg) translateY(1px); }
-  75%       { transform: rotate(4deg) translateY(1px); }
+/* Broken: slow heavy sway — exhausted and sad */
+@keyframes faceBrokenSway {
+  0%   { transform: rotate(0deg)  translateY(0);   }
+  20%  { transform: rotate(-4deg) translateY(1px); }
+  40%  { transform: rotate(-3deg) translateY(2px); }
+  60%  { transform: rotate(3deg)  translateY(2px); }
+  80%  { transform: rotate(4deg)  translateY(1px); }
+  100% { transform: rotate(0deg)  translateY(0);   }
 }
 
+/* Tear: drip down and fade */
 @keyframes tearFall {
-  0%   { opacity: 0; transform: translateY(-4px); }
-  20%  { opacity: 1; }
-  80%  { opacity: 1; }
-  100% { opacity: 0; transform: translateY(6px); }
+  0%   { transform: translateY(-2px); opacity: 0;   }
+  15%  { opacity: 0.9; }
+  75%  { opacity: 0.8; }
+  100% { transform: translateY(10px); opacity: 0;   }
+}
+
+.faceHappy, .faceScared, .faceBroken {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .faceHappy {
-  animation: faceHappyBounce 2.4s ease-in-out infinite;
-  transform-origin: center;
+  animation: faceHappyFloat 3s ease-in-out infinite;
 }
 
 .faceScared {
-  animation: faceScaredShake 1.8s ease-in-out infinite;
-  transform-origin: center;
+  animation: faceScaredJitter 0.45s ease-in-out infinite;
 }
 
 .faceBroken {
-  animation: faceBrokenWobble 2s ease-in-out infinite;
-  transform-origin: center;
+  animation: faceBrokenSway 3.5s ease-in-out infinite;
 }
 
 .tearDrop {
-  animation: tearFall 1.6s ease-in-out infinite;
-  transform-origin: center;
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: tearFall 1.8s ease-in infinite;
 }
 
 /* ── Lucent expense message ────────────────────────────────── */
