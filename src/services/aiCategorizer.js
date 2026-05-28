@@ -161,12 +161,12 @@ export async function aiCategorizeTransactions(transactions, apiKey, merchantCac
   if (!apiKey?.trim() || !transactions.length) return { cats: {}, newCats: [], cacheUpdates: {} }
 
   const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 30_000)
+  const timeoutId = setTimeout(() => controller.abort(), 90_000)
 
   try {
     return await _runCategorization(transactions, apiKey, controller.signal, merchantCache)
   } catch (e) {
-    if (e?.name === 'AbortError') throw new Error('Przekroczono limit czasu kategoryzacji AI (30s)')
+    if (e?.name === 'AbortError') throw new Error('Przekroczono limit czasu kategoryzacji AI (90s)')
     throw e
   } finally {
     clearTimeout(timeoutId)
@@ -208,37 +208,55 @@ async function _runCategorization(transactions, apiKey, signal, merchantCache = 
   const unique = Object.entries(descMap)
 
   const CHUNK = 25
+  const CONCURRENCY = 3
+
+  // Rozgrzej cache modelu przed równoległymi requestami
+  await discoverModel(apiKey, signal)
+
+  // Podziel na chunki
+  const chunks = []
   for (let offset = 0; offset < unique.length; offset += CHUNK) {
-    const chunk = unique.slice(offset, offset + CHUNK)
-    const items = chunk.map(([, { tx }], ci) => ({ id: ci, d: tx.description }))
+    chunks.push(unique.slice(offset, offset + CHUNK))
+  }
 
-    const parsed = await callGemini(items, apiKey, signal)
-    parsed.forEach(r => {
-      if (r.id < 0 || r.id >= chunk.length) return
-      const [key, { indices }] = chunk[r.id]
-      const raw = (r.cat || r.category || r.kategoria || '').trim()
-      const standard = resolveStandardCat(raw)
+  // Przetwarzaj CONCURRENCY chunków równolegle
+  for (let i = 0; i < chunks.length; i += CONCURRENCY) {
+    const batch = chunks.slice(i, i + CONCURRENCY)
+    const batchResults = await Promise.all(
+      batch.map(chunk => {
+        const items = chunk.map(([, { tx }], ci) => ({ id: ci, d: tx.description }))
+        return callGemini(items, apiKey, signal)
+      })
+    )
+    batchResults.forEach((parsed, batchIdx) => {
+      const chunk = batch[batchIdx]
+      parsed.forEach(r => {
+        if (r.id < 0 || r.id >= chunk.length) return
+        const [key, { indices }] = chunk[r.id]
+        const raw = (r.cat || r.category || r.kategoria || '').trim()
+        const standard = resolveStandardCat(raw)
 
-      let catId
-      if (standard) {
-        catId = standard
-      } else if (raw) {
-        const slug = slugify(raw)
-        if (!newCatsMap[slug]) {
-          newCatsMap[slug] = {
-            id: slug,
-            label: raw.charAt(0).toUpperCase() + raw.slice(1),
-            icon: AI_CAT_ICONS[iconIdx++ % AI_CAT_ICONS.length],
-            color: AI_CAT_COLORS[colorIdx++ % AI_CAT_COLORS.length],
+        let catId
+        if (standard) {
+          catId = standard
+        } else if (raw) {
+          const slug = slugify(raw)
+          if (!newCatsMap[slug]) {
+            newCatsMap[slug] = {
+              id: slug,
+              label: raw.charAt(0).toUpperCase() + raw.slice(1),
+              icon: AI_CAT_ICONS[iconIdx++ % AI_CAT_ICONS.length],
+              color: AI_CAT_COLORS[colorIdx++ % AI_CAT_COLORS.length],
+            }
           }
+          catId = slug
+        } else {
+          catId = 'other'
         }
-        catId = slug
-      } else {
-        catId = 'other'
-      }
 
-      for (const txIdx of indices) cats[txIdx] = catId
-      cacheUpdates[key] = catId
+        for (const txIdx of indices) cats[txIdx] = catId
+        cacheUpdates[key] = catId
+      })
     })
   }
 
