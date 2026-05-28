@@ -975,3 +975,40 @@
     padding: 20px 32px 0;
   }
 }
+
+/* ── Budget sticker picker ──────────────────────────────── */
+.stickerPickerRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.stickerPreview {
+  width: 44px;
+  height: 44px;
+  background: var(--bg-tertiary);
+  border: 0.5px solid var(--separator);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: opacity 0.15s;
+  flex-shrink: 0;
+}
+.stickerPreview:active { opacity: 0.7; }
+
+.stickerUploadBtn {
+  font-size: 13px;
+  color: var(--accent-blue);
+  font-weight: 500;
+  cursor: pointer;
+  padding: 6px 12px;
+  background: rgba(10, 132, 255, 0.1);
+  border-radius: 8px;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.stickerUploadBtn:active { background: rgba(10, 132, 255, 0.2); }

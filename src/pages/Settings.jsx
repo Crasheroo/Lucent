@@ -850,6 +850,60 @@ export default function Settings() {
         </p>
       </div>
 
+      {/* Naklejki budżetu */}
+      <div className={styles.section}>
+        <p className={styles.sectionLabel}>Naklejki budżetu</p>
+        <p className={styles.sectionNote}>Wgraj własne naklejki Memoji dla każdego statusu budżetu. Na iPhonie: Wiadomości → Naklejki → Memoji → zapisz jako zdjęcie.</p>
+        <div className={styles.group}>
+          {[
+            { key: 'stickerGood', label: 'Gdy dobrze (< 70%)',      def: '😊' },
+            { key: 'stickerWarn', label: 'Ostrzeżenie (70–85%)',     def: '😰' },
+            { key: 'stickerBad',  label: 'Gdy źle (> 85%)',          def: '😢' },
+          ].map(({ key, label, def }, i, arr) => {
+            const val = settings?.[key]
+            const isImg = val && val.startsWith('data:')
+            return (
+              <React.Fragment key={key}>
+                <div className={styles.row}>
+                  <div className={styles.rowLeft}>
+                    <p className={styles.rowTitle}>{label}</p>
+                  </div>
+                  <div className={styles.stickerPickerRow}>
+                    <button
+                      className={styles.stickerPreview}
+                      onClick={() => setSettings({ [key]: def })}
+                      title="Kliknij aby zresetować"
+                    >
+                      {isImg
+                        ? <img src={val} style={{ width: 36, height: 36, objectFit: 'contain', borderRadius: '50%' }} />
+                        : <span style={{ fontSize: 24 }}>{val || def}</span>
+                      }
+                    </button>
+                    <label className={styles.stickerUploadBtn}>
+                      Zmień
+                      <input
+                        type="file"
+                        accept="image/*"
+                        style={{ display: 'none' }}
+                        onChange={e => {
+                          const file = e.target.files?.[0]
+                          if (!file) return
+                          const reader = new FileReader()
+                          reader.onload = ev => setSettings({ [key]: ev.target.result })
+                          reader.readAsDataURL(file)
+                          e.target.value = ''
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+                {i < arr.length - 1 && <div className={styles.rowSeparator} />}
+              </React.Fragment>
+            )
+          })}
+        </div>
+      </div>
+
       {/* Profil */}
       <div className={styles.section}>
         <p className={styles.sectionLabel}>{t.settings.profileSection}</p>
