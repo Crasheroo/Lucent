@@ -38,7 +38,7 @@ export default function StatementAnalysis() {
   const [searchParams] = useSearchParams()
   const t = useTranslation()
   const formatAmount = useFormatCurrency()
-  const { expenses, customCategories, profile, getSalaryForMonth, getMonthlyRecurringTotal } = useStore()
+  const { expenses, customCategories, profile, getSalaryForMonth } = useStore()
   const allCategories = [...CATEGORIES, ...(customCategories || [])]
 
   const fromParam = searchParams.get('from')
@@ -72,9 +72,8 @@ export default function StatementAnalysis() {
   const monthlyAvg = total / monthCount
   const dailyAvg   = total / daySpan
 
-  const salary        = getSalaryForMonth(new Date().getFullYear(), new Date().getMonth())
-  const recurringAmt  = getMonthlyRecurringTotal()
-  const monthlySaved  = salary - monthlyAvg - recurringAmt
+  const salary       = getSalaryForMonth(new Date().getFullYear(), new Date().getMonth())
+  const monthlySaved = salary - monthlyAvg
 
   // ── Category data ─────────────────────────────────────────────
   const categoryData = useMemo(() => {
@@ -197,7 +196,7 @@ const maxMonthAmt = monthlyData.length > 0 ? Math.max(...monthlyData.map(m => m.
               </div>
               {salary > 0 && <>
                 <div className={styles.statItem}>
-                  <p className={styles.statLabel}>Oszczęd. / mies.</p>
+                  <p className={styles.statLabel}>Nadwyżka / mies.</p>
                   <p className={styles.statValue} style={{ color: monthlySaved >= 0 ? '#30d158' : '#ff453a' }}>
                     {formatAmount(monthlySaved)}
                   </p>

@@ -307,7 +307,9 @@ function parseMbank(lines) {
     const desc = extractMerchantName(bestRaw) || bankCat || 'Import'
 
     const normCat  = normPl(bankCat.trim())
-    const isInternal = INTERNAL_MBANK_CATS.has(normCat)
+    const normOp   = normPl(rawDesc)
+    const isBllikP2P = normOp.startsWith('blik p2p-wychodzacy')
+    const isInternal = INTERNAL_MBANK_CATS.has(normCat) || isBllikP2P
 
     // Keyword match uses all available text fields for best coverage
     const searchText = [desc, rawTitle, rawSender, rawDesc].join(' ')
@@ -315,7 +317,6 @@ function parseMbank(lines) {
     const mbankCat   = MBANK_CAT_MAP[normCat]
 
     // Operation type from #Opis operacji — used as last-resort heuristic
-    const normOp = normPl(rawDesc)
     const isCardPurchase = normOp.includes('zakup przy uzyciu karty')
       || normOp.includes('platnosc karta')
       || normOp.includes('zakup blik')
