@@ -11,6 +11,7 @@ const useStore = create(
         currency: 'PLN',
         setupDone: false,
         salaryDay: 1,
+        hourlyRate: 0,
       },
       setProfile: (data) =>
         set((s) => ({ profile: { ...s.profile, ...data } })),
@@ -117,6 +118,22 @@ const useStore = create(
           return { monthlySalaries: [...s.monthlySalaries, { year, month, amount }] }
         }),
 
+      // === GODZINY PRACY ===
+      workEntries: [],
+      addWorkEntry: (entry) =>
+        set((s) => ({
+          workEntries: [
+            { ...entry, id: crypto.randomUUID() },
+            ...s.workEntries,
+          ],
+        })),
+      editWorkEntry: (id, data) =>
+        set((s) => ({
+          workEntries: s.workEntries.map((e) => (e.id === id ? { ...e, ...data } : e)),
+        })),
+      deleteWorkEntry: (id) =>
+        set((s) => ({ workEntries: s.workEntries.filter((e) => e.id !== id) })),
+
       // === BUDGETY KATEGORII ===
       categoryBudgets: {},
       setCategoryBudget: (category, amount) =>
@@ -185,7 +202,7 @@ const useStore = create(
 
       // === RESET ===
       resetStore: () => set({
-        profile: { name: '', salary: 0, currency: 'PLN', setupDone: false, salaryDay: 1 },
+        profile: { name: '', salary: 0, currency: 'PLN', setupDone: false, salaryDay: 1, hourlyRate: 0 },
         expenses: [],
         incomes: [],
         recurring: [],
@@ -198,6 +215,7 @@ const useStore = create(
         user: null,
         syncing: false,
         taxProfile: { gross: 0, deductions: [] },
+        workEntries: [],
       }),
 
       // === HELPERS ===

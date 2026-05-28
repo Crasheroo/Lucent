@@ -1,0 +1,398 @@
+.page {
+  min-height: 100%;
+  background: var(--bg-primary);
+  padding-bottom: 100px;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px 0;
+}
+
+.backBtn {
+  width: 36px;
+  height: 36px;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 50%;
+  transition: background 0.15s;
+}
+.backBtn:active { background: var(--bg-tertiary); }
+
+.title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.4px;
+}
+
+/* Rate card */
+.rateCard {
+  background: var(--bg-secondary);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 0.5px solid var(--separator);
+}
+
+.rateLabel {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.rateValue {
+  color: var(--accent-blue);
+  font-weight: 600;
+  font-size: 14px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: opacity 0.15s;
+}
+.rateValue:active { opacity: 0.7; }
+
+.rateEditRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.rateInput {
+  width: 100px;
+  padding: 6px 10px;
+  font-size: 14px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--separator-opaque);
+  border-radius: 8px;
+  color: var(--text-primary);
+  outline: none;
+}
+.rateInput:focus { border-color: var(--accent-blue); }
+
+.rateSaveBtn {
+  padding: 6px 14px;
+  background: var(--accent-blue);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.rateSaveBtn:active { opacity: 0.8; }
+
+/* Month nav */
+.monthNav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+  margin: 8px 0;
+}
+
+.monthArrow {
+  background: none;
+  border: none;
+  font-size: 26px;
+  color: var(--accent-blue);
+  cursor: pointer;
+  padding: 4px 10px;
+  line-height: 1;
+  transition: opacity 0.15s;
+}
+.monthArrow:active { opacity: 0.6; }
+
+.monthLabel {
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+/* Summary card */
+.summaryCard {
+  margin: 0 16px 16px;
+  background: var(--bg-secondary);
+  border-radius: 14px;
+  padding: 16px;
+  border: 0.5px solid var(--separator);
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.summaryLabel {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.summaryValue {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.summaryValueGreen {
+  font-size: 18px;
+  font-weight: 700;
+  color: #30d158;
+}
+
+.applyBtn {
+  width: 100%;
+  margin-top: 12px;
+  padding: 13px;
+  background: var(--accent-blue);
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+}
+.applyBtn:active { opacity: 0.85; transform: scale(0.98); }
+
+.applyBtnDone {
+  width: 100%;
+  margin-top: 12px;
+  padding: 13px;
+  background: #30d158;
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Entries list */
+.entriesList {
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.entryCard {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  border: 0.5px solid var(--separator);
+  transition: opacity 0.15s;
+}
+.entryCard:active { opacity: 0.75; }
+
+.entryLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.entryDate {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.entryNote {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.entryRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.entryHours {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--accent-blue);
+}
+
+.entryEarned {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* FAB */
+.fab {
+  position: fixed;
+  bottom: 90px;
+  right: 24px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--accent-blue);
+  color: white;
+  font-size: 28px;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(10, 132, 255, 0.4);
+  transition: transform 0.15s, opacity 0.15s;
+  z-index: 50;
+  line-height: 1;
+}
+.fab:active { transform: scale(0.92); opacity: 0.9; }
+
+/* Empty state */
+.empty {
+  text-align: center;
+  color: var(--text-secondary);
+  margin-top: 40px;
+  font-size: 15px;
+}
+
+/* Modal */
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  animation: backdropIn 0.18s ease;
+}
+
+@keyframes backdropIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.modalSheet {
+  width: 100%;
+  background: var(--bg-secondary);
+  border-radius: 24px 24px 0 0;
+  padding: 12px 20px 44px;
+  animation: sheetUp 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+.modalHandle {
+  width: 40px;
+  height: 4px;
+  background: rgba(235, 235, 245, 0.18);
+  border-radius: 2px;
+  margin: 0 auto 22px;
+}
+
+.modalTitle {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.3px;
+  margin-bottom: 16px;
+}
+
+.modalActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.modalCancel {
+  flex-shrink: 0;
+  padding: 14px 20px;
+  background: var(--bg-tertiary);
+  border: 0.5px solid var(--separator);
+  border-radius: var(--border-radius-full, 9999px);
+  color: var(--text-secondary);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.modalCancel:active { background: var(--bg-quaternary); }
+
+.modalSave {
+  flex: 1;
+  padding: 14px;
+  background: var(--accent-blue);
+  border: none;
+  border-radius: var(--border-radius-full, 9999px);
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.modalSave:active { opacity: 0.85; }
+
+.modalDelete {
+  flex-shrink: 0;
+  padding: 14px 16px;
+  background: rgba(255, 68, 58, 0.12);
+  border: none;
+  border-radius: var(--border-radius-full, 9999px);
+  color: #ff453a;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.modalDelete:active { background: rgba(255, 68, 58, 0.2); }
+
+/* Field labels and inputs */
+.fieldLabel {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+  margin-top: 14px;
+}
+.fieldLabel:first-of-type { margin-top: 0; }
+
+.fieldInput {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 15px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--separator-opaque);
+  border-radius: 10px;
+  color: var(--text-primary);
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.fieldInput:focus { border-color: var(--accent-blue); }
+
+@media (min-width: 768px) {
+  .fab {
+    bottom: 32px;
+    right: 32px;
+  }
+}
