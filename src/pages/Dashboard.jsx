@@ -1,22 +1,34 @@
 import React, { useMemo, useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { PieChart, Pie, Cell } from 'recharts'
 import useStore from '../store/useStore.js'
 import { CATEGORIES, CURRENCIES, formatDate } from '../utils/constants.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
-import { useCountUp } from '../hooks/useCountUp.js'
 import { getPayPeriod } from '../utils/payPeriod.js'
 import QuickAddModal from '../components/QuickAddModal.jsx'
 import OnboardingChecklist from '../components/OnboardingChecklist.jsx'
-import StreakWidget from '../components/StreakWidget.jsx'
 import styles from './Dashboard.module.css'
+
+function StickerDisplay({ value, fallback, size = 30 }) {
+  const isImage = value && (value.startsWith('data:') || value.startsWith('blob:'))
+  if (isImage) {
+    return (
+      <img
+        src={value}
+        alt="sticker"
+        style={{ width: size, height: size, objectFit: 'contain', borderRadius: '50%' }}
+      />
+    )
+  }
+  return <span style={{ fontSize: size * 0.9, lineHeight: 1 }}>{value || fallback}</span>
+}
 
 export default function Dashboard() {
   const navigate = useNavigate()
-  const { profile, expenses, recurring, goals, monthlySalaries, customCategories,
-          categoryBudgets, getMonthlyRecurringTotal,
-          getSalaryForMonth, setMonthlySalary, addToGoal, settings,
-          streak, updateStreak } = useStore()
+  const { profile, expenses, goals, monthlySalaries, customCategories,
+          getMonthlyRecurringTotal, getSalaryForMonth,
+          setMonthlySalary, addToGoal, settings, streak, updateStreak } = useStore()
   const t = useTranslation()
   const fmt = useFormatCurrency()
   const currencySymbol = CURRENCIES.find(c => c.code === (settings?.currency || 'PLN'))?.symbol || 'zł'
@@ -28,11 +40,12 @@ export default function Dashboard() {
   const [showQuickAdd, setShowQuickAdd] = useState(false)
   const [showGoalAdd, setShowGoalAdd] = useState(false)
   const [goalAddInput, setGoalAddInput] = useState('')
+  const [hintDismissed, setHintDismissed] = useState(false)
+  const [prevBannerText, setPrevBannerText] = useState(null)
 
   const now = new Date()
   const monthName = t.months[now.getMonth()]
   const payPeriod = getPayPeriod(now, profile?.salaryDay ?? 1)
-
   const periodYear  = payPeriod.start.getFullYear()
   const periodMonth = payPeriod.start.getMonth()
 
@@ -52,18 +65,11 @@ export default function Dashboard() {
   const expensesTotal  = monthExpenses.reduce((s, e) => s + e.amount, 0)
   const totalSpent     = expensesTotal + recurringTotal
   const remaining      = currentSalary - totalSpent
-  const savingsRate    = currentSalary > 0 ? ((remaining / currentSalary) * 100) : 0
   const spentPercent   = currentSalary > 0 ? Math.min((totalSpent / currentSalary) * 100, 100) : 0
-
-  const displayedRemaining = useCountUp(remaining)
 
   const daysInPeriod = Math.max(1, Math.round((payPeriod.end - payPeriod.start) / 86_400_000) + 1)
   const dailyBudget  = currentSalary > 0 ? currentSalary / daysInPeriod : 0
   const todayStr     = now.toISOString().slice(0, 10)
-  const todaySpent   = useMemo(
-    () => expenses.filter(e => e.date.slice(0, 10) === todayStr).reduce((s, e) => s + e.amount, 0),
-    [expenses, todayStr]
-  )
 
   useEffect(() => {
     if (currentSalary === 0) return
@@ -77,9 +83,9 @@ export default function Dashboard() {
       .filter(e => e.date.slice(0, 10) === yStr)
       .reduce((s, e) => s + e.amount, 0)
 
-    const consecutive   = streak.lastCheckedDate === yStr
-    const underBudget   = ySpent <= dailyBudget
-    const newCount      = consecutive && underBudget ? streak.count + 1 : 0
+    const consecutive = streak.lastCheckedDate === yStr
+    const underBudget = ySpent <= dailyBudget
+    const newCount    = consecutive && underBudget ? streak.count + 1 : 0
 
     updateStreak({
       count:           newCount,
@@ -91,69 +97,34 @@ export default function Dashboard() {
   const statusBanner = useMemo(() => {
     if (currentSalary === 0) return null
     if (spentPercent >= 100)
-      return { text: `Budżet przekroczony o ${fmt(Math.abs(remaining))} — czas zacisnąć pasa`, color: '#ff453a', bg: 'rgba(255,69,58,0.12)' }
+      return { text: `Budżet przekroczony o ${fmt(Math.abs(remaining))} — czas zacisnąć pasa`, color: '#ff453a', bg: 'rgba(255,69,58,0.15)' }
     if (spentPercent >= 85)
-      return { text: `Zostało tylko ${fmt(remaining)} — ostrożnie z wydatkami`, color: '#ff9f0a', bg: 'rgba(255,159,10,0.12)' }
+      return { text: `Zostało tylko ${fmt(remaining)} — ostrożnie z wydatkami`, color: '#ff9f0a', bg: 'rgba(255,159,10,0.15)' }
     if (spentPercent >= 70)
       return { text: `Wydałeś ${spentPercent.toFixed(0)}% budżetu — miej oko na wydatki`, color: '#ff9f0a', bg: 'rgba(255,159,10,0.12)' }
-    if (savingsRate >= 20)
-      return { text: `Świetnie! Oszczędzasz ${savingsRate.toFixed(0)}% wypłaty — tak trzymaj`, color: '#30d158', bg: 'rgba(48,209,88,0.1)' }
-    return { text: `Na razie w porządku — ${fmt(remaining)} do dyspozycji`, color: '#30d158', bg: 'rgba(48,209,88,0.08)' }
-  }, [currentSalary, spentPercent, remaining, savingsRate, fmt])
+    return null
+  }, [currentSalary, spentPercent, remaining, fmt])
 
-  const forecast = useMemo(() => {
-    const salaryDay  = profile?.salaryDay ?? 1
-    const periodDays = Math.round((payPeriod.end - payPeriod.start) / 86_400_000) + 1
-    const elapsedDays = Math.max(1, Math.round((now - payPeriod.start) / 86_400_000) + 1)
+  // Reset dismiss when a new/different banner appears
+  if (statusBanner?.text !== prevBannerText) {
+    setPrevBannerText(statusBanner?.text ?? null)
+    if (hintDismissed && statusBanner) setHintDismissed(false)
+  }
 
-    const historicalTotals = []
-    for (let i = 1; i <= 3; i++) {
-      const ref = new Date(now)
-      ref.setMonth(ref.getMonth() - i)
-      const period = getPayPeriod(ref, salaryDay)
-      const total = expenses
-        .filter(e => { const d = new Date(e.date); return d >= period.start && d <= period.end })
-        .reduce((s, e) => s + e.amount, 0)
-      if (total > 0) historicalTotals.push(total)
-    }
-    const historicalAvg = historicalTotals.length > 0
-      ? historicalTotals.reduce((s, v) => s + v, 0) / historicalTotals.length
-      : null
+  // Sticker logic
+  const budgetRingColor = spentPercent < 70 ? '#30d158' : spentPercent <= 85 ? '#ff9f0a' : '#ff453a'
+  const stickerValue =
+    spentPercent < 70
+      ? (settings?.stickerGood || null)
+      : spentPercent <= 85
+      ? (settings?.stickerWarn || null)
+      : (settings?.stickerBad  || null)
+  const stickerFallback = spentPercent < 70 ? '😊' : spentPercent <= 85 ? '😰' : '😢'
 
-    if (historicalAvg === null && (elapsedDays < 5 || monthExpenses.length === 0)) return null
-
-    const currentProjected = expensesTotal > 0
-      ? Math.round((expensesTotal / elapsedDays) * periodDays)
-      : 0
-
-    let projected
-    if (historicalAvg !== null) {
-      const histWeight = Math.max(0, Math.min(1, (25 - elapsedDays) / 20))
-      projected = Math.round(historicalAvg * histWeight + currentProjected * (1 - histWeight))
-    } else {
-      projected = currentProjected
-    }
-
-    const diff = projected - currentSalary
-    return { projected, diff }
-  }, [payPeriod.start.getTime(), payPeriod.end.getTime(), expensesTotal, currentSalary, monthExpenses.length, expenses, profile?.salaryDay])
-
-  const budgetAlerts = useMemo(() => {
-    const catSpending = {}
-    monthExpenses.forEach(e => {
-      catSpending[e.category] = (catSpending[e.category] || 0) + e.amount
-    })
-    return Object.entries(categoryBudgets)
-      .map(([catId, limit]) => {
-        const cat   = allCategories.find(c => c.id === catId)
-        const spent = catSpending[catId] || 0
-        const pct   = limit > 0 ? (spent / limit) * 100 : 0
-        return { catId, cat, spent, limit, pct }
-      })
-      .filter(b => b.pct >= 70 && b.cat)
-      .sort((a, b) => b.pct - a.pct)
-      .slice(0, 3)
-  }, [monthExpenses, categoryBudgets, customCategories])
+  // Expense ring fill
+  const expensesRingPct = currentSalary > 0
+    ? Math.min(expensesTotal / currentSalary, 1) * 100
+    : Math.min(monthExpenses.length * 8, 100)
 
   const handleSalarySave = () => {
     const val = Number(salaryInput)
@@ -173,11 +144,14 @@ export default function Dashboard() {
     [...expenses].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5),
     [expenses]
   )
-  const activeGoals    = (goals || []).filter(g => g.currentAmount < g.targetAmount)
 
+  const activeGoals = (goals || []).filter(g => g.currentAmount < g.targetAmount)
   const onboardingDone = salarySetThisMonth && expenses.length > 0 && (goals || []).length > 0
-  const topGoal        = activeGoals[0] || null
-  const topGoalPct     = topGoal ? Math.min((topGoal.currentAmount / topGoal.targetAmount) * 100, 100) : 0
+  const topGoal = activeGoals[0] || null
+  const topGoalPct = topGoal ? Math.min((topGoal.currentAmount / topGoal.targetAmount) * 100, 100) : 0
+
+  const streakCount = streak?.count || 0
+  const streakLabel = streakCount === 1 ? 'dzień' : 'dni'
 
   const greeting = () => {
     const h = now.getHours()
@@ -185,6 +159,12 @@ export default function Dashboard() {
     if (h < 18) return t.dashboard.hello
     return t.dashboard.goodEvening
   }
+
+  // Ring helper: guards against 0-value cells in recharts
+  const ringData = (filled) => [
+    { value: Math.max(filled, 0.5) },
+    { value: Math.max(100 - filled, 0.5) },
+  ]
 
   return (
     <div className={styles.page}>
@@ -195,86 +175,14 @@ export default function Dashboard() {
           <p className={styles.month}>{monthName} {now.getFullYear()}</p>
         </div>
         <button className={styles.settingsBtn} onClick={() => navigate('/settings')} aria-label="Ustawienia">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.8"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
         </button>
       </div>
 
-      {/* Balance card */}
-      <div className={styles.balanceCard}>
-        <p className={styles.balanceLabel}>{t.dashboard.remaining}</p>
-        <p className={styles.balanceAmount} style={{ color: remaining >= 0 ? '#30d158' : '#ff453a' }}>
-          {fmt(displayedRemaining)}
-        </p>
-
-        {currentSalary > 0 && (
-          <div className={styles.progressBar}>
-            <div
-              className={styles.progressFill}
-              style={{
-                width: `${spentPercent}%`,
-                background: spentPercent > 90 ? '#ff453a' : spentPercent > 70 ? '#ff9f0a' : '#30d158',
-              }}
-            />
-          </div>
-        )}
-
-        <div className={styles.balanceMeta}>
-          <span className={styles.balanceMetaSpent}>{t.dashboard.spent}: <strong>{fmt(totalSpent)}</strong></span>
-          {currentSalary > 0 && (
-            <span className={styles.balanceMetaBudget}>z {fmt(currentSalary)}</span>
-          )}
-        </div>
-
-        {forecast && (
-          <div className={styles.forecastRow}>
-            <span className={styles.forecastLabel}>Prognoza:</span>
-            <span className={styles.forecastValue} style={{ color: forecast.diff > 0 ? '#ff453a' : '#30d158' }}>
-              ~{fmt(forecast.projected)}
-              {currentSalary > 0 && (
-                <span className={styles.forecastDiff}>
-                  {' '}({forecast.diff > 0 ? '+' : ''}{fmt(Math.abs(forecast.diff))} {forecast.diff > 0 ? 'powyżej' : 'poniżej'})
-                </span>
-              )}
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Quick actions */}
-      <div className={styles.quickActions}>
-        <button className={styles.chipPrimary} onClick={() => setShowQuickAdd(true)}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-            <line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-            <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-          </svg>
-          {t.dashboard.addExpense}
-        </button>
-
-        <button
-          className={salarySetThisMonth ? styles.chipSalarySet : styles.chipSalary}
-          onClick={() => { setSalaryInput(String(currentSalary || '')); setShowSalaryModal(true) }}
-        >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-            <rect x="2" y="5" width="20" height="14" rx="3" stroke="currentColor" strokeWidth="1.8"/>
-            <path d="M2 10h20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
-            <path d="M6 15h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
-          </svg>
-          {salarySetThisMonth ? fmt(currentSalary) : 'Wypłata'}
-        </button>
-
-        <button className={styles.chipSecondary} onClick={() => navigate('/work-hours')}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8"/>
-            <path d="M12 7v5l3 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          Godziny
-        </button>
-      </div>
-
-      {/* Onboarding checklist */}
+      {/* Onboarding */}
       {!onboardingDone && (
         <OnboardingChecklist
           hasSalary={salarySetThisMonth}
@@ -283,121 +191,185 @@ export default function Dashboard() {
         />
       )}
 
-      {/* Status banner */}
-      {statusBanner && (
-        <div className={styles.statusBanner} style={{ background: statusBanner.bg, color: statusBanner.color }}>
-          {statusBanner.text}
-        </div>
-      )}
+      {/* Three ring charts */}
+      <div className={styles.ringsRow}>
 
-      {/* Quick stats */}
-      <div className={styles.statsRow}>
-        <div className={styles.statCard}>
-          <p className={styles.statLabel}>{t.dashboard.recurringPayments}</p>
-          <p className={styles.statValue}>{fmt(recurringTotal)}</p>
-          <p className={styles.statSub}>{t.dashboard.monthly}</p>
-        </div>
-        <div className={styles.statCard}>
-          <p className={styles.statLabel}>{t.dashboard.expenses}</p>
-          <p className={styles.statValue}>{fmt(expensesTotal)}</p>
-          <p className={styles.statSub}>{monthExpenses.length} {t.dashboard.transactions}</p>
-        </div>
-        <div className={styles.statCard} style={{ borderColor: savingsRate >= 20 ? 'rgba(48,209,88,0.3)' : 'rgba(255,68,58,0.3)' }}>
-          <p className={styles.statLabel}>{t.dashboard.savings}</p>
-          <p className={styles.statValue} style={{ color: savingsRate >= 20 ? '#30d158' : savingsRate > 0 ? '#ff9f0a' : '#ff453a' }}>
-            {savingsRate.toFixed(0)}%
-          </p>
-          <p className={styles.statSub}>{t.dashboard.income}</p>
-        </div>
-      </div>
-
-      {/* Streak widget */}
-      {currentSalary > 0 && (
-        <StreakWidget
-          streak={streak}
-          todaySpent={todaySpent}
-          dailyBudget={dailyBudget}
-        />
-      )}
-
-      {/* Budget alerts widget */}
-      {budgetAlerts.length > 0 ? (
-        <div className={styles.budgetWidget} onClick={() => navigate('/budgets')}>
-          <div className={styles.budgetWidgetHeader}>
-            <p className={styles.budgetWidgetTitle}>⚠️ Limity budżetowe</p>
-            <span className={styles.budgetWidgetLink}>Zarządzaj →</span>
-          </div>
-          {budgetAlerts.map(b => (
-            <div key={b.catId} className={styles.budgetAlertRow}>
-              <span className={styles.budgetAlertIcon}>{b.cat.icon}</span>
-              <span className={styles.budgetAlertName}>{b.cat.label}</span>
-              <div className={styles.budgetAlertBarWrap}>
-                <div
-                  className={styles.budgetAlertBar}
-                  style={{
-                    width: `${Math.min(b.pct, 100)}%`,
-                    background: b.pct >= 100 ? '#ff453a' : '#ff9f0a',
-                  }}
-                />
-              </div>
-              <span
-                className={styles.budgetAlertPct}
-                style={{ color: b.pct >= 100 ? '#ff453a' : '#ff9f0a' }}
+        {/* Ring 1: Budget */}
+        <button
+          className={styles.ringCard}
+          onClick={() => { setSalaryInput(String(currentSalary || '')); setShowSalaryModal(true) }}
+        >
+          <div className={styles.ringChartWrap}>
+            <PieChart width={110} height={110}>
+              <Pie
+                data={ringData(spentPercent)}
+                cx={55} cy={55}
+                innerRadius={40} outerRadius={52}
+                startAngle={90} endAngle={-270}
+                dataKey="value"
+                strokeWidth={0}
               >
-                {b.pct.toFixed(0)}%
-              </span>
+                <Cell fill={budgetRingColor} />
+                <Cell fill="rgba(255,255,255,0.07)" />
+              </Pie>
+            </PieChart>
+            <div className={styles.ringStickerCenter}>
+              <StickerDisplay value={stickerValue} fallback={stickerFallback} size={34} />
             </div>
-          ))}
-        </div>
-      ) : Object.keys(categoryBudgets).length === 0 ? (
-        <button className={styles.budgetWidgetEmpty} onClick={() => navigate('/budgets')}>
-          <span>🎯</span>
-          <span>Ustaw limity budżetowe dla kategorii</span>
+          </div>
+          <p className={styles.ringLabel}>Budżet</p>
+          {currentSalary > 0 ? (
+            <p className={styles.ringSubLabel}>Zostało {fmt(remaining)}</p>
+          ) : (
+            <p className={styles.ringSubLabelAccent}>Wpisz wypłatę</p>
+          )}
         </button>
-      ) : null}
 
-      {/* Goal widget */}
-      {topGoal ? (
-        <div className={styles.goalWidget} onClick={() => navigate('/goals')}>
-          <div className={styles.goalWidgetHeader}>
-            <span className={styles.goalWidgetIcon}>{topGoal.icon}</span>
-            <div className={styles.goalWidgetInfo}>
-              <p className={styles.goalWidgetName}>{topGoal.name}</p>
-              <p className={styles.goalWidgetAmounts}>
-                {fmt(topGoal.currentAmount)} / {fmt(topGoal.targetAmount)}
-              </p>
-            </div>
-            <div className={styles.goalWidgetRight}>
-              <p className={styles.goalWidgetPct} style={{ color: topGoal.color }}>{topGoalPct.toFixed(0)}%</p>
-              <p className={styles.goalWidgetSub}>{t.dashboard.achieved}</p>
-            </div>
-          </div>
-          <div className={styles.goalWidgetTrack}>
-            <div className={styles.goalWidgetFill} style={{ width: `${topGoalPct}%`, background: topGoal.color }} />
-          </div>
-          <div className={styles.goalWidgetFooter}>
-            {remaining > 0 ? (
-              <p className={styles.goalWidgetCapacity}>
-                {t.dashboard.canSaveThisMonth} <strong style={{ color: '#30d158' }}>{fmt(remaining)}</strong>
-              </p>
-            ) : <span />}
+        {/* Ring 2: Goal */}
+        {topGoal ? (
+          <div className={styles.ringCard} style={{ cursor: 'default' }}>
             <button
-              className={styles.goalAddBtn}
-              style={{ borderColor: topGoal.color + '66', color: topGoal.color }}
-              onClick={e => { e.stopPropagation(); setGoalAddInput(''); setShowGoalAdd(true) }}
+              className={styles.ringGoalAddBtn}
+              onClick={() => { setGoalAddInput(''); setShowGoalAdd(true) }}
             >
               + Odkładam
             </button>
+            <div
+              className={styles.ringChartWrap}
+              style={{ cursor: 'pointer' }}
+              onClick={() => navigate('/goals')}
+            >
+              <PieChart width={110} height={110}>
+                <Pie
+                  data={ringData(topGoalPct)}
+                  cx={55} cy={55}
+                  innerRadius={40} outerRadius={52}
+                  startAngle={90} endAngle={-270}
+                  dataKey="value"
+                  strokeWidth={0}
+                >
+                  <Cell fill={topGoal.color} />
+                  <Cell fill="rgba(255,255,255,0.07)" />
+                </Pie>
+              </PieChart>
+              <div className={styles.ringStickerCenter}>
+                <span style={{ fontSize: 22, lineHeight: 1 }}>{topGoal.icon}</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: topGoal.color, lineHeight: 1.3 }}>
+                  {topGoalPct.toFixed(0)}%
+                </span>
+              </div>
+            </div>
+            <p className={styles.ringLabel} style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {topGoal.name}
+            </p>
+            <p className={styles.ringSubLabel}>{fmt(topGoal.currentAmount)} / {fmt(topGoal.targetAmount)}</p>
           </div>
+        ) : (
+          <button className={styles.ringCard} onClick={() => navigate('/goals')}>
+            <div className={styles.ringChartWrap}>
+              <PieChart width={110} height={110}>
+                <Pie
+                  data={[{ value: 100 }]}
+                  cx={55} cy={55}
+                  innerRadius={40} outerRadius={52}
+                  startAngle={90} endAngle={-270}
+                  dataKey="value"
+                  strokeWidth={0}
+                >
+                  <Cell fill="rgba(255,255,255,0.07)" />
+                </Pie>
+              </PieChart>
+              <div className={styles.ringStickerCenter}>
+                <span style={{ fontSize: 28 }}>🎯</span>
+              </div>
+            </div>
+            <p className={styles.ringLabel}>Cel</p>
+            <p className={styles.ringSubLabelAccent}>Dodaj cel</p>
+          </button>
+        )}
+
+        {/* Ring 3: Expenses */}
+        <div className={styles.ringCard} style={{ cursor: 'default' }}>
+          <div className={styles.ringChartWrap}>
+            <PieChart width={110} height={110}>
+              <Pie
+                data={ringData(expensesRingPct)}
+                cx={55} cy={55}
+                innerRadius={40} outerRadius={52}
+                startAngle={90} endAngle={-270}
+                dataKey="value"
+                strokeWidth={0}
+              >
+                <Cell fill="var(--accent-blue)" />
+                <Cell fill="rgba(255,255,255,0.07)" />
+              </Pie>
+            </PieChart>
+            <div className={styles.ringStickerCenter}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)', textAlign: 'center', lineHeight: 1.2, maxWidth: 74, overflow: 'hidden', display: 'block', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {fmt(expensesTotal)}
+              </span>
+            </div>
+          </div>
+          <p className={styles.ringLabel}>Wydatki</p>
+          <p className={styles.ringSubLabel}>{monthExpenses.length} {monthExpenses.length === 1 ? 'transakcja' : 'transakcji'}</p>
         </div>
-      ) : (
-        <button className={styles.goalWidgetEmpty} onClick={() => navigate('/goals')}>
-          <span>🎯</span>
-          <span>{t.dashboard.setSavingsGoal}</span>
+
+      </div>
+
+      {/* Quick action chips */}
+      <div className={styles.quickActions}>
+        <button className={styles.chipPrimary} onClick={() => setShowQuickAdd(true)}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+            <line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+            <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+          </svg>
+          {t.dashboard.addExpense}
         </button>
+        <button className={styles.chipSecondary} onClick={() => navigate('/work-hours')}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8"/>
+            <path d="M12 7v5l3 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+          </svg>
+          Godziny
+        </button>
+        <button
+          className={styles.chipSecondary}
+          onClick={() => { setSalaryInput(String(currentSalary || '')); setShowSalaryModal(true) }}
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          Wypłata
+        </button>
+      </div>
+
+      {/* iMessage-style advice bubble */}
+      {statusBanner && !hintDismissed && (
+        <div className={styles.bubbleWrap}>
+          <div className={styles.bubbleAvatar}>L</div>
+          <div className={styles.bubbleBody}>
+            <p className={styles.bubbleSender}>Lucent</p>
+            <div className={styles.bubble} style={{ background: statusBanner.bg, color: statusBanner.color }}>
+              {statusBanner.text}
+            </div>
+          </div>
+          <button className={styles.bubbleDismiss} onClick={() => setHintDismissed(true)}>×</button>
+        </div>
       )}
 
-      {/* Recent expenses */}
+      {/* Streak — minimal */}
+      {currentSalary > 0 && streakCount > 0 && (
+        <div className={styles.streakMini}>
+          <span>🔥</span>
+          <span>{streakCount} {streakLabel} pod limitem dziennym</span>
+          {(streak?.longest || 0) > streakCount && (
+            <span className={styles.streakRecord}>Rekord: {streak.longest}</span>
+          )}
+        </div>
+      )}
+
+      {/* Recent transactions */}
       <div className={styles.section}>
         <div className={styles.sectionHeader}>
           <p className={styles.sectionTitle}>{t.dashboard.recentTransactions}</p>
@@ -433,6 +405,7 @@ export default function Dashboard() {
 
       {showQuickAdd && <QuickAddModal onClose={() => setShowQuickAdd(false)} />}
 
+      {/* Salary modal */}
       {showSalaryModal && (
         <div className={styles.modalBackdrop} onClick={() => setShowSalaryModal(false)}>
           <div className={styles.modalSheet} onClick={e => e.stopPropagation()}>
@@ -460,6 +433,7 @@ export default function Dashboard() {
         </div>
       )}
 
+      {/* Goal add modal */}
       {showGoalAdd && topGoal && (
         <div className={styles.modalBackdrop} onClick={() => setShowGoalAdd(false)}>
           <div className={styles.modalSheet} onClick={e => e.stopPropagation()}>
