@@ -22,12 +22,13 @@ export default class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
-    if (import.meta.env.DEV) console.error('App error:', error, info)
+    console.error('App error:', error, info)
   }
 
   render() {
     if (!this.state.hasError) return this.props.children
     const t = getT()
+    const msg = this.state.error?.message || String(this.state.error)
 
     return (
       <div style={{
@@ -45,8 +46,10 @@ export default class ErrorBoundary extends React.Component {
         <p style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)' }}>
           {t.errorBoundary.title}
         </p>
-        <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-          {t.errorBoundary.message}
+        <p style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6,
+                    fontFamily: 'monospace', background: 'var(--bg-secondary)',
+                    padding: '8px 12px', borderRadius: 8, maxWidth: 340, wordBreak: 'break-word' }}>
+          {msg}
         </p>
         <button
           onClick={() => window.location.reload()}
