@@ -73,29 +73,19 @@ export default function WorkHours() {
     return getPayPeriod(new Date(year, month, day), salaryDay)
   }, [year, month, salaryDay])
 
-  // Working days (Mon–Fri) for bulk distribution:
-  // Freelance → calendar month; Salary → pay period
+  // Working days (Mon–Fri) for bulk distribution — always calendar month
+  // (pay period spans two months, so entries in the "other" month wouldn't
+  //  show up in the current calendar view — always use the viewed month)
   const workingDays = useMemo(() => {
     const pad = (n) => String(n).padStart(2, '0')
     const days = []
-    if (isFreelance) {
-      const daysInMonth = new Date(year, month + 1, 0).getDate()
-      for (let d = 1; d <= daysInMonth; d++) {
-        const dow = new Date(year, month, d).getDay()
-        if (dow !== 0 && dow !== 6) days.push(`${year}-${pad(month + 1)}-${pad(d)}`)
-      }
-    } else {
-      const cur = new Date(payPeriodForMonth.start)
-      while (cur <= payPeriodForMonth.end) {
-        const dow = cur.getDay()
-        if (dow !== 0 && dow !== 6) {
-          days.push(`${cur.getFullYear()}-${pad(cur.getMonth() + 1)}-${pad(cur.getDate())}`)
-        }
-        cur.setDate(cur.getDate() + 1)
-      }
+    const daysInMonth = new Date(year, month + 1, 0).getDate()
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dow = new Date(year, month, d).getDay()
+      if (dow !== 0 && dow !== 6) days.push(`${year}-${pad(month + 1)}-${pad(d)}`)
     }
     return days
-  }, [isFreelance, year, month, payPeriodForMonth])
+  }, [year, month])
 
   const prevMonth = () => {
     if (month === 0) { setYear(y => y - 1); setMonth(11) } else setMonth(m => m - 1)
@@ -289,11 +279,7 @@ export default function WorkHours() {
             const perDayStr = base > 0
               ? extra > 0 ? `${base}–${base + 0.5}h/dzień` : `${base}h/dzień`
               : '—'
-            const fmt2 = (d) => d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })
-            const rangeStr = isFreelance
-              ? MONTH_NAMES[month]
-              : `${fmt2(payPeriodForMonth.start)} – ${fmt2(payPeriodForMonth.end)}`
-            return `${count} dni roboczych · ${rangeStr} · ${perDayStr}`
+            return `${count} dni roboczych · ${MONTH_NAMES[month]} · ${perDayStr}`
           })()}
         </p>
       </div>
