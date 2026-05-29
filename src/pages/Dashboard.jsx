@@ -13,7 +13,8 @@ export default function Dashboard() {
   const navigate = useNavigate()
   const { profile, expenses, goals, monthlySalaries, customCategories,
           getMonthlyRecurringTotal, getSalaryForMonth,
-          setMonthlySalary, addToGoal, settings, streak, updateStreak } = useStore()
+          setMonthlySalary, addToGoal, settings, streak, updateStreak,
+          workEntries, addWorkEntry, editWorkEntry } = useStore()
   const t = useTranslation()
   const fmt = useFormatCurrency()
   const currencySymbol = CURRENCIES.find(c => c.code === (settings?.currency || 'PLN'))?.symbol || 'zł'
@@ -25,6 +26,8 @@ export default function Dashboard() {
   const [showQuickAdd, setShowQuickAdd] = useState(false)
   const [showGoalAdd, setShowGoalAdd] = useState(false)
   const [goalAddInput, setGoalAddInput] = useState('')
+  const [showHoursModal, setShowHoursModal] = useState(false)
+  const [hoursInput, setHoursInput] = useState('')
 
   const now = new Date()
   const monthName = t.months[now.getMonth()]
@@ -53,6 +56,7 @@ export default function Dashboard() {
   const daysInPeriod = Math.max(1, Math.round((payPeriod.end - payPeriod.start) / 86_400_000) + 1)
   const dailyBudget  = currentSalary > 0 ? currentSalary / daysInPeriod : 0
   const todayStr     = now.toISOString().slice(0, 10)
+  const todayWorkEntry = useMemo(() => (workEntries || []).find(e => e.date.slice(0, 10) === todayStr), [workEntries, todayStr])
   const todaySpent   = monthExpenses.filter(e => e.date.slice(0, 10) === todayStr).reduce((s, e) => s + e.amount, 0)
   const dailyRemaining = dailyBudget - todaySpent
   const daysUntilPay = Math.max(0, Math.round((payPeriod.end - now) / 86_400_000))
@@ -259,7 +263,7 @@ export default function Dashboard() {
           </svg>
           {t.dashboard.addExpense}
         </button>
-        <button className={styles.chipSecondary} onClick={() => navigate('/work-hours')}>
+        <button className={styles.chipSecondary} onClick={() => { setHoursInput(''); setShowHoursModal(true) }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
             <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8"/>
             <path d="M12 7v5l3 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
@@ -379,6 +383,57 @@ export default function Dashboard() {
             <div className={styles.modalActions}>
               <button className={styles.modalCancel} onClick={() => setShowGoalAdd(false)}>Anuluj</button>
               <button className={styles.modalSave} style={{ background: topGoal.color }} onClick={handleGoalAddSave}>Dodaj</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Hours quick-add modal */}
+      {showHoursModal && (
+        <div className={styles.modalBackdrop} onClick={() => setShowHoursModal(false)}>
+          <div className={styles.modalSheet} onClick={e => e.stopPropagation()}>
+            <div className={styles.modalHandle} />
+            <p className={styles.modalTitle}>Godziny pracy — dziś</p>
+            <p className={styles.modalHint}>
+              {todayWorkEntry
+                ? `Wpisano już ${todayWorkEntry.hours}h — edytujesz wpis`
+                : `${now.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}`}
+            </p>
+            <div className={styles.hoursChips}>
+              {[4, 6, 7, 8, 10, 12].map(h => (
+                <button
+                  key={h}
+                  className={hoursInput === String(h) ? styles.hoursChipActive : styles.hoursChip}
+                  onClick={() => setHoursInput(String(h))}
+                >
+                  {h}h
+                </button>
+              ))}
+            </div>
+            <input
+              className={styles.modalAmountInput}
+              type="number"
+              inputMode="decimal"
+              step="0.5"
+              placeholder="lub wpisz"
+              value={hoursInput}
+              onChange={e => setHoursInput(e.target.value)}
+              style={{ fontSize: 38, width: '100%', marginTop: 12 }}
+            />
+            <div className={styles.modalActions}>
+              <button className={styles.modalCancel} onClick={() => navigate('/work-hours')}>Pełny widok</button>
+              <button
+                className={styles.modalSave}
+                onClick={() => {
+                  const h = parseFloat(hoursInput)
+                  if (isNaN(h) || h <= 0) return
+                  if (todayWorkEntry) editWorkEntry(todayWorkEntry.id, { ...todayWorkEntry, hours: h })
+                  else addWorkEntry({ date: todayStr, hours: h, note: '' })
+                  setShowHoursModal(false)
+                }}
+              >
+                Zapisz
+              </button>
             </div>
           </div>
         </div>

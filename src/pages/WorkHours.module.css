@@ -58,7 +58,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 8px 4px;
+  padding: 10px 8px 4px;
 }
 
 .monthArrow {
@@ -79,54 +79,70 @@
   color: var(--text-primary);
 }
 
-/* ── Week strip ──────────────────────────────────────────────── */
-.weekStrip {
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 16px 4px;
-  gap: 4px;
+/* ── Calendar ────────────────────────────────────────────────── */
+.calendarWrap {
+  padding: 0 12px;
+  margin-bottom: 4px;
 }
 
-.weekDay {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px 0;
-  transition: opacity 0.15s;
+.calGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
 }
-.weekDay:active { opacity: 0.7; }
 
-.weekDayName {
+.calHeader {
+  text-align: center;
   font-size: 10px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-tertiary);
+  padding: 6px 0 4px;
   text-transform: uppercase;
   letter-spacing: 0.3px;
 }
 
-.weekDayCircle {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+.calCell {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  background: var(--bg-secondary);
-  border: 0.5px solid var(--separator);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 3px 0;
+  transition: opacity 0.15s;
+}
+.calCell:active { opacity: 0.65; }
+
+.calCircle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
   transition: background 0.15s;
+}
+
+.calDayNum {
+  font-size: 14px;
+  font-weight: 500;
+  color: inherit;
+  line-height: 1;
+}
+
+.calHours {
+  font-size: 9px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.88);
+  line-height: 1;
+  letter-spacing: 0.2px;
 }
 
 /* ── Summary card ────────────────────────────────────────────── */
 .summaryCard {
-  margin: 14px 16px 0;
+  margin: 12px 16px 0;
   background: var(--bg-secondary);
   border-radius: 16px;
   padding: 16px;
@@ -136,7 +152,6 @@
 .summaryRow {
   display: flex;
   align-items: center;
-  gap: 0;
   justify-content: space-around;
   margin-bottom: 14px;
 }
@@ -195,8 +210,8 @@
   cursor: default;
 }
 
-/* ── Today quick-add ─────────────────────────────────────────── */
-.todayCard {
+/* ── Bulk month input ────────────────────────────────────────── */
+.bulkSection {
   margin: 14px 16px 0;
   background: var(--bg-secondary);
   border-radius: 16px;
@@ -204,124 +219,75 @@
   border: 0.5px solid var(--separator);
 }
 
-.todayLabel {
+.bulkTitle {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 10px;
 }
 
-.quickHours {
+.bulkRow {
   display: flex;
+  align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
 }
 
-.quickChip {
-  padding: 8px 14px;
+.bulkInput {
+  flex: 1;
+  padding: 10px 12px;
+  font-size: 16px;
+  font-weight: 600;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--separator-opaque);
+  border-radius: 10px;
+  color: var(--text-primary);
+  outline: none;
+  min-width: 0;
+  transition: border-color 0.15s;
+  -moz-appearance: textfield;
+}
+.bulkInput::-webkit-outer-spin-button,
+.bulkInput::-webkit-inner-spin-button { -webkit-appearance: none; }
+.bulkInput:focus { border-color: var(--accent-blue); }
+
+.bulkUnit {
+  font-size: 14px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.bulkBtn {
+  padding: 10px 18px;
   background: var(--accent-blue);
+  border: none;
+  border-radius: 10px;
   color: white;
   font-size: 14px;
   font-weight: 600;
-  border: none;
-  border-radius: 20px;
   cursor: pointer;
-  transition: opacity 0.15s, transform 0.1s;
-}
-.quickChip:active { opacity: 0.82; transform: scale(0.95); }
-
-.quickChipOther {
-  padding: 8px 14px;
-  background: var(--bg-tertiary);
-  color: var(--text-secondary);
-  font-size: 14px;
-  font-weight: 500;
-  border: 0.5px solid var(--separator);
-  border-radius: 20px;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.quickChipOther:active { background: var(--bg-quaternary); }
-
-/* ── Entries list ────────────────────────────────────────────── */
-.entriesList {
-  padding: 14px 16px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.entryCard {
-  background: var(--bg-secondary);
-  border-radius: 12px;
-  padding: 12px 16px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  cursor: pointer;
-  border: 0.5px solid var(--separator);
+  flex-shrink: 0;
   transition: opacity 0.15s;
-  gap: 12px;
 }
-.entryCard:active { opacity: 0.75; }
+.bulkBtn:active { opacity: 0.8; }
 
-.entryLeft {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.entryDow {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  width: 24px;
-  flex-shrink: 0;
-  text-align: center;
-}
-
-.entryDate {
+.bulkBtnDone {
+  padding: 10px 18px;
+  background: #30d158;
+  border: none;
+  border-radius: 10px;
+  color: white;
+  font-size: 14px;
   font-weight: 600;
-  font-size: 15px;
-  color: var(--text-primary);
-}
-
-.entryToday {
-  font-size: 13px;
-  color: var(--accent-blue);
-  font-weight: 500;
-}
-
-.entryNote {
-  font-size: 12px;
-  color: var(--text-secondary);
-  margin-top: 1px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.entryRight {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
+  cursor: default;
   flex-shrink: 0;
 }
 
-.entryHours {
-  font-weight: 700;
-  font-size: 17px;
-  color: var(--accent-blue);
-  letter-spacing: -0.3px;
-}
-
-.entryEarned {
-  font-size: 12px;
-  color: var(--text-secondary);
+.bulkHint {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 8px;
+  line-height: 1.4;
 }
 
 /* ── FAB ─────────────────────────────────────────────────────── */
@@ -346,15 +312,6 @@
   line-height: 1;
 }
 .fab:active { transform: scale(0.92); opacity: 0.9; }
-
-/* ── Empty ───────────────────────────────────────────────────── */
-.empty {
-  text-align: center;
-  color: var(--text-secondary);
-  margin-top: 32px;
-  font-size: 14px;
-  line-height: 1.5;
-}
 
 /* ── Modals ──────────────────────────────────────────────────── */
 .modalBackdrop {
@@ -453,7 +410,7 @@
 }
 .modalDelete:active { background: rgba(255,68,58,0.2); }
 
-/* ── Preset chips (in modal) ─────────────────────────────────── */
+/* ── Preset chips ────────────────────────────────────────────── */
 .presetChips {
   display: flex;
   gap: 8px;
@@ -483,11 +440,10 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.12s;
 }
 .presetChipActive:active { opacity: 0.85; }
 
-/* ── Field labels and inputs ─────────────────────────────────── */
+/* ── Field styles ────────────────────────────────────────────── */
 .fieldLabel {
   display: block;
   font-size: 13px;

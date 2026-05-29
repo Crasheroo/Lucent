@@ -5,16 +5,17 @@ import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
 import styles from './WorkHours.module.css'
 
 const MONTH_NAMES  = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień']
-const DAY_SHORT    = ['Nd','Pon','Wt','Śr','Czw','Pt','Sob']
+const DAY_HEADERS  = ['Pon','Wt','Śr','Czw','Pt','Sob','Nd']
 const HOUR_PRESETS = [4, 6, 7, 8, 10, 12]
 
 export default function WorkHours() {
   const navigate = useNavigate()
   const fmt = useFormatCurrency()
-  const { profile, setProfile, workEntries, addWorkEntry, editWorkEntry, deleteWorkEntry, setMonthlySalary } = useStore()
+  const { profile, setProfile, settings, workEntries, addWorkEntry, editWorkEntry, deleteWorkEntry, setMonthlySalary } = useStore()
 
-  const now = new Date()
+  const now      = new Date()
   const todayStr = now.toISOString().slice(0, 10)
+  const accent   = settings?.accent || '#0a84ff'
 
   const [year, setYear]   = useState(now.getFullYear())
   const [month, setMonth] = useState(now.getMonth())
@@ -28,6 +29,8 @@ export default function WorkHours() {
   const [rateInput, setRateInput]             = useState('')
   const [editingRate, setEditingRate]         = useState(false)
   const [deleteConfirmId, setDeleteConfirmId] = useState(null)
+  const [monthHoursInput, setMonthHoursInput] = useState('')
+  const [distributeFlash, setDistributeFlash] = useState(false)
 
   const monthEntries = useMemo(() =>
     (workEntries || [])
@@ -42,22 +45,34 @@ export default function WorkHours() {
   const totalEarned = totalHours * hourlyRate
 
   const isCurrentMonth = year === now.getFullYear() && month === now.getMonth()
-  const todayEntry = isCurrentMonth ? monthEntries.find(e => e.date.slice(0, 10) === todayStr) : null
 
-  // Week strip — Mon–Sun containing today (or first week of viewed month)
-  const weekStrip = useMemo(() => {
-    const base = isCurrentMonth ? new Date() : new Date(year, month, 1)
-    const dow = base.getDay()
-    const monday = new Date(base)
-    monday.setDate(base.getDate() - (dow === 0 ? 6 : dow - 1))
-    return Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(monday)
-      d.setDate(monday.getDate() + i)
-      const dStr = d.toISOString().slice(0, 10)
-      const entry = (workEntries || []).find(e => e.date.slice(0, 10) === dStr)
-      return { label: DAY_SHORT[d.getDay()], dayNum: d.getDate(), str: dStr, entry, isToday: dStr === todayStr, inMonth: d.getMonth() === month }
-    })
-  }, [workEntries, year, month, isCurrentMonth, todayStr])
+  // Calendar grid cells
+  const calendarCells = useMemo(() => {
+    const firstDow = new Date(year, month, 1).getDay() // 0=Sun
+    const daysInMonth = new Date(year, month + 1, 0).getDate()
+    const offset = firstDow === 0 ? 6 : firstDow - 1 // shift to Mon=0
+    const pad = (n) => String(n).padStart(2, '0')
+    const cells = Array(offset).fill(null)
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${year}-${pad(month + 1)}-${pad(d)}`
+      const entry   = (workEntries || []).find(e => e.date.slice(0, 10) === dateStr)
+      const dow     = new Date(year, month, d).getDay()
+      cells.push({ day: d, dateStr, entry, isToday: dateStr === todayStr, isWeekend: dow === 0 || dow === 6 })
+    }
+    return cells
+  }, [workEntries, year, month, todayStr])
+
+  // Working days (Mon–Fri) for bulk distribution
+  const workingDays = useMemo(() => {
+    const daysInMonth = new Date(year, month + 1, 0).getDate()
+    const pad = (n) => String(n).padStart(2, '0')
+    const days = []
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dow = new Date(year, month, d).getDay()
+      if (dow !== 0 && dow !== 6) days.push(`${year}-${pad(month + 1)}-${pad(d)}`)
+    }
+    return days
+  }, [year, month])
 
   const prevMonth = () => {
     if (month === 0) { setYear(y => y - 1); setMonth(11) } else setMonth(m => m - 1)
@@ -74,7 +89,11 @@ export default function WorkHours() {
     setEditId(entry.id); setEntryDate(entry.date.slice(0, 10)); setEntryHours(String(entry.hours)); setEntryNote(entry.note || ''); setShowModal(true)
   }
 
-  const quickAdd = (hours) => addWorkEntry({ date: todayStr, hours, note: '' })
+  const handleCellTap = (cell) => {
+    if (!cell) return
+    if (cell.entry) openEdit(cell.entry)
+    else openAdd(cell.dateStr)
+  }
 
   const handleSave = () => {
     const h = parseFloat(entryHours)
@@ -92,6 +111,20 @@ export default function WorkHours() {
     setMonthlySalary(year, month, Math.round(totalEarned))
     setAppliedFlash(true)
     setTimeout(() => setAppliedFlash(false), 2000)
+  }
+
+  const handleMonthDistribute = () => {
+    const total = parseFloat(monthHoursInput)
+    if (isNaN(total) || total <= 0 || workingDays.length === 0) return
+    const perDay = Math.round((total / workingDays.length) * 2) / 2 // rounds to 0.5
+    workingDays.forEach(dateStr => {
+      const existing = (workEntries || []).find(e => e.date.slice(0, 10) === dateStr)
+      if (existing) editWorkEntry(existing.id, { ...existing, hours: perDay })
+      else addWorkEntry({ date: dateStr, hours: perDay, note: '' })
+    })
+    setMonthHoursInput('')
+    setDistributeFlash(true)
+    setTimeout(() => setDistributeFlash(false), 2000)
   }
 
   const handleRateSave = () => {
@@ -122,32 +155,50 @@ export default function WorkHours() {
       <div className={styles.monthNav}>
         <button className={styles.monthArrow} onClick={prevMonth}>‹</button>
         <span className={styles.monthLabel}>{MONTH_NAMES[month]} {year}</span>
-        <button className={styles.monthArrow} onClick={nextMonth} style={{ opacity: isNextDisabled ? 0.25 : 1, pointerEvents: isNextDisabled ? 'none' : 'auto' }}>›</button>
+        <button
+          className={styles.monthArrow}
+          onClick={nextMonth}
+          style={{ opacity: isNextDisabled ? 0.25 : 1, pointerEvents: isNextDisabled ? 'none' : 'auto' }}
+        >›</button>
       </div>
 
-      {/* Week strip */}
-      <div className={styles.weekStrip}>
-        {weekStrip.map(day => (
-          <button
-            key={day.str}
-            className={styles.weekDay}
-            onClick={() => day.entry ? openEdit(day.entry) : openAdd(day.str)}
-          >
-            <span className={styles.weekDayName} style={{ opacity: day.inMonth ? 1 : 0.35 }}>{day.label}</span>
-            <div
-              className={styles.weekDayCircle}
-              style={
-                day.entry
-                  ? { background: 'var(--accent-blue)', color: 'white', fontSize: day.entry.hours >= 10 ? 10 : 12 }
-                  : day.isToday
-                  ? { border: '2px solid var(--accent-blue)', color: 'var(--accent-blue)' }
-                  : { opacity: day.inMonth ? 1 : 0.3 }
-              }
-            >
-              {day.entry ? `${day.entry.hours}h` : day.dayNum}
-            </div>
-          </button>
-        ))}
+      {/* Calendar */}
+      <div className={styles.calendarWrap}>
+        {/* Day headers */}
+        <div className={styles.calGrid}>
+          {DAY_HEADERS.map(d => (
+            <div key={d} className={styles.calHeader}>{d}</div>
+          ))}
+        </div>
+        {/* Day cells */}
+        <div className={styles.calGrid}>
+          {calendarCells.map((cell, i) => {
+            if (!cell) return <div key={`e${i}`} />
+            const hasEntry = !!cell.entry
+            const circleStyle = hasEntry
+              ? { background: accent, color: 'white' }
+              : cell.isToday
+              ? { border: `2px solid ${accent}`, color: accent }
+              : {}
+            return (
+              <button
+                key={cell.dateStr}
+                className={styles.calCell}
+                onClick={() => handleCellTap(cell)}
+                style={{ opacity: cell.isWeekend && !hasEntry ? 0.45 : 1 }}
+              >
+                <div className={styles.calCircle} style={circleStyle}>
+                  <span className={styles.calDayNum} style={hasEntry ? { fontSize: 10, lineHeight: 1 } : {}}>
+                    {cell.day}
+                  </span>
+                  {hasEntry && (
+                    <span className={styles.calHours}>{cell.entry.hours}h</span>
+                  )}
+                </div>
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       {/* Summary */}
@@ -181,53 +232,33 @@ export default function WorkHours() {
         </div>
       )}
 
-      {/* Today quick-add */}
-      {isCurrentMonth && !todayEntry && (
-        <div className={styles.todayCard}>
-          <p className={styles.todayLabel}>Dziś — {DAY_SHORT[now.getDay()]}, {now.getDate()} {MONTH_NAMES[month]}</p>
-          <div className={styles.quickHours}>
-            {HOUR_PRESETS.map(h => (
-              <button key={h} className={styles.quickChip} onClick={() => quickAdd(h)}>{h}h</button>
-            ))}
-            <button className={styles.quickChipOther} onClick={() => openAdd()}>inne</button>
-          </div>
+      {/* Bulk month input */}
+      <div className={styles.bulkSection}>
+        <p className={styles.bulkTitle}>Wpisz godziny za cały miesiąc</p>
+        <div className={styles.bulkRow}>
+          <input
+            className={styles.bulkInput}
+            type="number"
+            inputMode="decimal"
+            placeholder="np. 168"
+            value={monthHoursInput}
+            onChange={e => setMonthHoursInput(e.target.value)}
+          />
+          <span className={styles.bulkUnit}>godz.</span>
+          <button
+            className={distributeFlash ? styles.bulkBtnDone : styles.bulkBtn}
+            onClick={handleMonthDistribute}
+          >
+            {distributeFlash ? '✓ Gotowe' : 'Rozłóż'}
+          </button>
         </div>
-      )}
-
-      {/* Entries */}
-      <div className={styles.entriesList}>
-        {monthEntries.length === 0 ? (
-          <p className={styles.empty}>Brak wpisów — użyj chipów powyżej lub ＋ aby dodać</p>
-        ) : (
-          monthEntries.map(entry => {
-            const d = new Date(entry.date)
-            const isToday = entry.date.slice(0, 10) === todayStr
-            return (
-              <div key={entry.id} className={styles.entryCard} onClick={() => openEdit(entry)}>
-                <div className={styles.entryLeft}>
-                  <span className={styles.entryDow}>{DAY_SHORT[d.getDay()]}</span>
-                  <div>
-                    <p className={styles.entryDate}>
-                      {d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}
-                      {isToday && <span className={styles.entryToday}> · Dziś</span>}
-                    </p>
-                    {entry.note && <p className={styles.entryNote}>{entry.note}</p>}
-                  </div>
-                </div>
-                <div className={styles.entryRight}>
-                  <span className={styles.entryHours}>{entry.hours}h</span>
-                  {hourlyRate > 0 && <span className={styles.entryEarned}>{fmt(Math.round(entry.hours * hourlyRate))}</span>}
-                </div>
-              </div>
-            )
-          })
-        )}
+        <p className={styles.bulkHint}>
+          Rozłoży równomiernie na {workingDays.length} dni roboczych ({Math.round((parseFloat(monthHoursInput) || 0) / workingDays.length * 2) / 2 || '—'} godz./dzień)
+        </p>
       </div>
 
-      {/* FAB — only when today already has an entry, or viewing past month */}
-      {(!isCurrentMonth || todayEntry) && (
-        <button className={styles.fab} onClick={() => openAdd()}>+</button>
-      )}
+      {/* FAB */}
+      <button className={styles.fab} onClick={() => openAdd(isCurrentMonth ? todayStr : `${year}-${String(month + 1).padStart(2, '0')}-01`)}>+</button>
 
       {/* Rate modal */}
       {editingRate && (

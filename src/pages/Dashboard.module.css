@@ -472,6 +472,38 @@
   margin-bottom: 20px;
 }
 
+.hoursChips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.hoursChip {
+  padding: 9px 16px;
+  background: var(--bg-tertiary);
+  border: 0.5px solid var(--separator);
+  border-radius: 20px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.hoursChip:active { background: var(--bg-quaternary); }
+
+.hoursChipActive {
+  padding: 9px 16px;
+  background: var(--accent-blue);
+  border: none;
+  border-radius: 20px;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hoursChipActive:active { opacity: 0.85; }
+
 .modalAmountRow {
   display: flex;
   align-items: center;
