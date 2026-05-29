@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useStore from '../store/useStore.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
+import { getPayPeriod } from '../utils/payPeriod.js'
 import styles from './WorkHours.module.css'
 
 const MONTH_NAMES  = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień']
@@ -62,17 +63,28 @@ export default function WorkHours() {
     return cells
   }, [workEntries, year, month, todayStr])
 
-  // Working days (Mon–Fri) for bulk distribution
-  const workingDays = useMemo(() => {
+  // Pay period for the viewed month (aligned to salaryDay from profile)
+  const salaryDay = profile?.salaryDay ?? 1
+  const payPeriodForMonth = useMemo(() => {
     const daysInMonth = new Date(year, month + 1, 0).getDate()
+    const day = Math.min(salaryDay, daysInMonth)
+    return getPayPeriod(new Date(year, month, day), salaryDay)
+  }, [year, month, salaryDay])
+
+  // Working days (Mon–Fri) within the pay period for bulk distribution
+  const workingDays = useMemo(() => {
     const pad = (n) => String(n).padStart(2, '0')
     const days = []
-    for (let d = 1; d <= daysInMonth; d++) {
-      const dow = new Date(year, month, d).getDay()
-      if (dow !== 0 && dow !== 6) days.push(`${year}-${pad(month + 1)}-${pad(d)}`)
+    const cur = new Date(payPeriodForMonth.start)
+    while (cur <= payPeriodForMonth.end) {
+      const dow = cur.getDay()
+      if (dow !== 0 && dow !== 6) {
+        days.push(`${cur.getFullYear()}-${pad(cur.getMonth() + 1)}-${pad(cur.getDate())}`)
+      }
+      cur.setDate(cur.getDate() + 1)
     }
     return days
-  }, [year, month])
+  }, [payPeriodForMonth])
 
   const prevMonth = () => {
     if (month === 0) { setYear(y => y - 1); setMonth(11) } else setMonth(m => m - 1)
@@ -116,11 +128,16 @@ export default function WorkHours() {
   const handleMonthDistribute = () => {
     const total = parseFloat(monthHoursInput)
     if (isNaN(total) || total <= 0 || workingDays.length === 0) return
-    const perDay = Math.round((total / workingDays.length) * 2) / 2 // rounds to 0.5
-    workingDays.forEach(dateStr => {
+    const count = workingDays.length
+    // Floor to 0.5h so all days get a "clean" value
+    const base = Math.floor(total / count * 2) / 2
+    // How many days need an extra +0.5h to hit the exact total
+    const extraCount = Math.round((total - base * count) * 2)
+    workingDays.forEach((dateStr, i) => {
+      const h = base + (i < extraCount ? 0.5 : 0)
       const existing = (workEntries || []).find(e => e.date.slice(0, 10) === dateStr)
-      if (existing) editWorkEntry(existing.id, { ...existing, hours: perDay })
-      else addWorkEntry({ date: dateStr, hours: perDay, note: '' })
+      if (existing) editWorkEntry(existing.id, { ...existing, hours: h })
+      else addWorkEntry({ date: dateStr, hours: h, note: '' })
     })
     setMonthHoursInput('')
     setDistributeFlash(true)
@@ -253,7 +270,17 @@ export default function WorkHours() {
           </button>
         </div>
         <p className={styles.bulkHint}>
-          Rozłoży równomiernie na {workingDays.length} dni roboczych ({Math.round((parseFloat(monthHoursInput) || 0) / workingDays.length * 2) / 2 || '—'} godz./dzień)
+          {(() => {
+            const total = parseFloat(monthHoursInput) || 0
+            const count = workingDays.length
+            const base = count > 0 ? Math.floor(total / count * 2) / 2 : 0
+            const extra = count > 0 ? Math.round((total - base * count) * 2) : 0
+            const perDayStr = base > 0
+              ? extra > 0 ? `${base}–${base + 0.5}h/dzień` : `${base}h/dzień`
+              : '—'
+            const fmt2 = (d) => d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })
+            return `${count} dni roboczych · ${fmt2(payPeriodForMonth.start)} – ${fmt2(payPeriodForMonth.end)} · ${perDayStr}`
+          })()}
         </p>
       </div>
 
