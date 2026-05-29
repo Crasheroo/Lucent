@@ -10,98 +10,6 @@ import QuickAddModal from '../components/QuickAddModal.jsx'
 import OnboardingChecklist from '../components/OnboardingChecklist.jsx'
 import styles from './Dashboard.module.css'
 
-function BudgetFace({ state = 'happy' }) {
-  const cls = state === 'happy' ? styles.faceHappy
-            : state === 'scared' ? styles.faceScared
-            : styles.faceBroken
-  const id = state
-
-  return (
-    <svg
-      width="56" height="56"
-      viewBox="0 0 56 56"
-      className={cls}
-      style={{ overflow: 'visible', display: 'block' }}
-    >
-      <defs>
-        <radialGradient id={`face_${id}`} cx="36%" cy="28%" r="68%">
-          <stop offset="0%"   stopColor="#ffe566"/>
-          <stop offset="100%" stopColor="#f5c000"/>
-        </radialGradient>
-        <radialGradient id={`eye_${id}`} cx="30%" cy="25%" r="75%">
-          <stop offset="0%"   stopColor="#ffffff"/>
-          <stop offset="100%" stopColor="#e0e0e0"/>
-        </radialGradient>
-      </defs>
-
-      {/* Drop shadow */}
-      <ellipse cx="28" cy="53" rx="16" ry="2.5" fill="rgba(0,0,0,0.14)"/>
-
-      {/* Face disc */}
-      <circle cx="28" cy="26" r="24" fill={`url(#face_${id})`}/>
-      <circle cx="28" cy="26" r="24" fill="none" stroke="rgba(140,90,0,0.18)" strokeWidth="0.8"/>
-
-      {/* ── HAPPY ── */}
-      {state === 'happy' && <>
-        {/* Rosy cheeks */}
-        <circle cx="13" cy="33" r="7"   fill="rgba(255,85,65,0.22)"/>
-        <circle cx="43" cy="33" r="7"   fill="rgba(255,85,65,0.22)"/>
-        {/* Squinting happy eyes (upward arcs) */}
-        <path d="M11 23 C14 15, 23 15, 26 23"
-              stroke="#3d2200" strokeWidth="2.8" fill="none" strokeLinecap="round"/>
-        <path d="M30 23 C33 15, 42 15, 45 23"
-              stroke="#3d2200" strokeWidth="2.8" fill="none" strokeLinecap="round"/>
-        {/* Big smile with subtle fill */}
-        <path d="M13 33 Q28 46 43 33"
-              stroke="#3d2200" strokeWidth="2.5"
-              fill="rgba(220,110,70,0.18)"
-              strokeLinecap="round" strokeLinejoin="round"/>
-      </>}
-
-      {/* ── SCARED ── */}
-      {state === 'scared' && <>
-        {/* Brows raised inward */}
-        <path d="M9  17 Q17 11 23 15" stroke="#3d2200" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
-        <path d="M33 15 Q39 11 47 17" stroke="#3d2200" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
-        {/* Wide open eyes */}
-        <circle cx="19" cy="26" r="7"   fill={`url(#eye_${id})`}/>
-        <circle cx="37" cy="26" r="7"   fill={`url(#eye_${id})`}/>
-        {/* Pupils — slightly upward (scared gaze) */}
-        <circle cx="20" cy="25" r="3.3" fill="#2d1a00"/>
-        <circle cx="36" cy="25" r="3.3" fill="#2d1a00"/>
-        {/* Glints */}
-        <circle cx="21.5" cy="23" r="1.4" fill="white"/>
-        <circle cx="37.5" cy="23" r="1.4" fill="white"/>
-        {/* Nervous wavy mouth */}
-        <path d="M18 38 Q22 35 28 38 Q34 41 38 38"
-              stroke="#3d2200" strokeWidth="2.3" fill="none" strokeLinecap="round"/>
-      </>}
-
-      {/* ── BROKEN ── */}
-      {state === 'broken' && <>
-        {/* Sad brows — inner corners down */}
-        <path d="M9  17 Q17 22 23 19" stroke="#3d2200" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
-        <path d="M33 19 Q39 22 47 17" stroke="#3d2200" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
-        {/* Eyes */}
-        <circle cx="19" cy="25" r="6"   fill={`url(#eye_${id})`}/>
-        <circle cx="37" cy="25" r="6"   fill={`url(#eye_${id})`}/>
-        {/* Pupils looking down */}
-        <circle cx="19" cy="27" r="2.9" fill="#2d1a00"/>
-        <circle cx="37" cy="27" r="2.9" fill="#2d1a00"/>
-        {/* Heavy droopy eyelids — face-colour half-moon masks top of eye */}
-        <path d="M13 25 Q19 19 25 25 Z" fill="#f5c200"/>
-        <path d="M31 25 Q37 19 43 25 Z" fill="#f5c200"/>
-        {/* Strong frown */}
-        <path d="M15 39 Q28 32 41 39"
-              stroke="#3d2200" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
-        {/* Teardrop */}
-        <path d="M16 30 Q12 35 16 40 Q20 35 16 30 Z"
-              fill="rgba(90,165,255,0.88)"
-              className={styles.tearDrop}/>
-      </>}
-    </svg>
-  )
-}
 
 export default function Dashboard() {
   const navigate = useNavigate()
@@ -188,7 +96,6 @@ export default function Dashboard() {
   useEffect(() => { setHintDismissed(false) }, [statusBannerText])
 
   const budgetRingColor = spentPercent < 70 ? '#30d158' : spentPercent <= 85 ? '#ff9f0a' : '#ff453a'
-  const faceState = spentPercent < 70 ? 'happy' : spentPercent <= 85 ? 'scared' : 'broken'
 
   const txCount = monthExpenses.length
   const txLabel = txCount === 1 ? 'transakcja' : txCount >= 2 && txCount <= 4 ? 'transakcje' : 'transakcji'
@@ -284,7 +191,18 @@ export default function Dashboard() {
               </Pie>
             </PieChart>
             <div className={styles.ringStickerCenter}>
-              <BudgetFace state={faceState} />
+              {currentSalary > 0 ? (
+                <>
+                  <span style={{ fontSize: 22, fontWeight: 800, color: budgetRingColor, letterSpacing: '-0.5px', lineHeight: 1 }}>
+                    {spentPercent.toFixed(0)}%
+                  </span>
+                  <span style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 2 }}>wydano</span>
+                </>
+              ) : (
+                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-blue)', textAlign: 'center', lineHeight: 1.3 }}>
+                  Wpisz<br/>wypłatę
+                </span>
+              )}
             </div>
           </div>
           <p className={styles.ringLabel}>Budżet</p>
@@ -323,10 +241,10 @@ export default function Dashboard() {
                 </Pie>
               </PieChart>
               <div className={styles.ringStickerCenter}>
-                <span style={{ fontSize: 26, lineHeight: 1 }}>{topGoal.icon}</span>
-                <span style={{ fontSize: 13, fontWeight: 700, color: topGoal.color, lineHeight: 1.3 }}>
+                <span style={{ fontSize: 22, fontWeight: 800, color: topGoal.color, letterSpacing: '-0.5px', lineHeight: 1 }}>
                   {topGoalPct.toFixed(0)}%
                 </span>
+                <span style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 2 }}>celu</span>
               </div>
             </div>
             <p className={styles.ringLabel} style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -350,7 +268,8 @@ export default function Dashboard() {
                 </Pie>
               </PieChart>
               <div className={styles.ringStickerCenter}>
-                <span style={{ fontSize: 32 }}>🎯</span>
+                <span style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-tertiary)', lineHeight: 1 }}>—</span>
+                <span style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 2 }}>brak celu</span>
               </div>
             </div>
             <p className={styles.ringLabel}>Cel</p>
@@ -362,7 +281,11 @@ export default function Dashboard() {
 
       {/* Lucent expense message */}
       <div className={styles.expenseMsg}>
-        <div className={styles.expenseMsgAvatar}>L</div>
+        <img
+          src={`${import.meta.env.BASE_URL}logo.png`}
+          alt="Lucent"
+          className={styles.expenseMsgAvatar}
+        />
         <div className={styles.expenseMsgBubble}>
           {expenseMsg}
         </div>
