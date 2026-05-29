@@ -9,26 +9,6 @@ import QuickAddModal from '../components/QuickAddModal.jsx'
 import OnboardingChecklist from '../components/OnboardingChecklist.jsx'
 import styles from './Dashboard.module.css'
 
-function DonutRing({ pct, color, size = 120, stroke = 14 }) {
-  const r = (size - stroke) / 2
-  const circ = 2 * Math.PI * r
-  const filled = Math.min(1, pct / 100)
-  return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: 'block' }}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth={stroke} />
-      {filled > 0 && (
-        <circle
-          cx={size / 2} cy={size / 2} r={r}
-          fill="none" stroke={color} strokeWidth={stroke}
-          strokeDasharray={`${filled * circ} ${(1 - filled) * circ}`}
-          strokeLinecap="round"
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
-      )}
-    </svg>
-  )
-}
-
 export default function Dashboard() {
   const navigate = useNavigate()
   const { profile, expenses, goals, monthlySalaries, customCategories,
@@ -73,6 +53,9 @@ export default function Dashboard() {
   const daysInPeriod = Math.max(1, Math.round((payPeriod.end - payPeriod.start) / 86_400_000) + 1)
   const dailyBudget  = currentSalary > 0 ? currentSalary / daysInPeriod : 0
   const todayStr     = now.toISOString().slice(0, 10)
+  const todaySpent   = monthExpenses.filter(e => e.date.slice(0, 10) === todayStr).reduce((s, e) => s + e.amount, 0)
+  const dailyRemaining = dailyBudget - todaySpent
+  const daysUntilPay = Math.max(0, Math.round((payPeriod.end - now) / 86_400_000))
 
   useEffect(() => {
     if (currentSalary === 0) return
@@ -172,80 +155,87 @@ export default function Dashboard() {
         />
       )}
 
-      {/* Two ring charts */}
-      <div className={styles.ringsRow}>
-
-        {/* Ring 1: Budget + animated face */}
-        <button
-          className={styles.ringCard}
-          onClick={() => { setSalaryInput(String(currentSalary || '')); setShowSalaryModal(true) }}
-        >
-          <div className={styles.ringChartWrap}>
-            <DonutRing pct={spentPercent} color={budgetRingColor} size={120} stroke={14} />
-            <div className={styles.ringStickerCenter}>
-              {currentSalary > 0 ? (
-                <>
-                  <span style={{ fontSize: 22, fontWeight: 800, color: budgetRingColor, letterSpacing: '-0.5px', lineHeight: 1 }}>
-                    {spentPercent.toFixed(0)}%
-                  </span>
-                  <span style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 2 }}>wydano</span>
-                </>
-              ) : (
-                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-blue)', textAlign: 'center', lineHeight: 1.3 }}>
-                  Wpisz<br/>wypłatę
-                </span>
-              )}
-            </div>
-          </div>
-          <p className={styles.ringLabel}>Budżet</p>
+      {/* Budget bar */}
+      <div className={styles.budgetSection}>
+        <div className={styles.budgetBarHeader}>
+          <span className={styles.budgetBarTitle}>Budżet — {monthName}</span>
+          <span className={styles.budgetBarPct} style={{ color: budgetRingColor }}>
+            {currentSalary > 0 ? `${spentPercent.toFixed(0)}%` : '—'}
+          </span>
+        </div>
+        <div className={styles.budgetBarTrack}>
+          <div
+            className={styles.budgetBarFill}
+            style={{ width: `${spentPercent}%`, background: budgetRingColor }}
+          />
+        </div>
+        <div className={styles.budgetBarLabels}>
+          <span className={styles.budgetBarLabel}>
+            Wydano <strong>{fmt(totalSpent)}</strong>
+          </span>
           {currentSalary > 0 ? (
-            <p className={styles.ringSubLabel}>Zostało {fmt(remaining)}</p>
+            <span className={styles.budgetBarLabel}>
+              Zostało <strong style={{ color: budgetRingColor }}>{fmt(remaining)}</strong>
+            </span>
           ) : (
-            <p className={styles.ringSubLabelAccent}>Wpisz wypłatę</p>
-          )}
-        </button>
-
-        {/* Ring 2: Goal */}
-        {topGoal ? (
-          <div className={styles.ringCard} style={{ cursor: 'default' }}>
             <button
-              className={styles.ringGoalAddBtn}
-              onClick={() => { setGoalAddInput(''); setShowGoalAdd(true) }}
+              className={styles.budgetBarSetBtn}
+              onClick={() => { setSalaryInput(''); setShowSalaryModal(true) }}
             >
-              + Odkładam
+              Wpisz wypłatę
             </button>
-            <div
-              className={styles.ringChartWrap}
-              style={{ cursor: 'pointer' }}
-              onClick={() => navigate('/goals')}
-            >
-              <DonutRing pct={topGoalPct} color={topGoal.color} size={120} stroke={14} />
-              <div className={styles.ringStickerCenter}>
-                <span style={{ fontSize: 22, fontWeight: 800, color: topGoal.color, letterSpacing: '-0.5px', lineHeight: 1 }}>
-                  {topGoalPct.toFixed(0)}%
-                </span>
-                <span style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 2 }}>celu</span>
-              </div>
-            </div>
-            <p className={styles.ringLabel} style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {topGoal.name}
-            </p>
-            <p className={styles.ringSubLabel}>{fmt(topGoal.currentAmount)} / {fmt(topGoal.targetAmount)}</p>
-          </div>
-        ) : (
-          <button className={styles.ringCard} onClick={() => navigate('/goals')}>
-            <div className={styles.ringChartWrap}>
-              <DonutRing pct={0} color="#0a84ff" size={120} stroke={14} />
-              <div className={styles.ringStickerCenter}>
-                <span style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-tertiary)', lineHeight: 1 }}>—</span>
-                <span style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 2 }}>brak celu</span>
-              </div>
-            </div>
-            <p className={styles.ringLabel}>Cel</p>
-            <p className={styles.ringSubLabelAccent}>Dodaj cel</p>
-          </button>
-        )}
+          )}
+        </div>
+      </div>
 
+      {/* Stat cards */}
+      <div className={styles.statsRow}>
+        {/* Today */}
+        <div className={styles.statCard}>
+          <span className={styles.statLabel}>Dziś</span>
+          {currentSalary > 0 ? (
+            <>
+              <span className={styles.statValue} style={{ color: dailyRemaining >= 0 ? 'var(--text-primary)' : '#ff453a' }}>
+                {fmt(Math.abs(dailyRemaining))}
+              </span>
+              <span className={styles.statSub}>{dailyRemaining >= 0 ? 'zostało' : 'przekroczono'}</span>
+            </>
+          ) : (
+            <>
+              <span className={styles.statValue} style={{ color: 'var(--text-tertiary)' }}>—</span>
+              <span className={styles.statSub}>brak wypłaty</span>
+            </>
+          )}
+        </div>
+
+        {/* Goal */}
+        <div
+          className={styles.statCard}
+          style={{ cursor: 'pointer' }}
+          onClick={() => topGoal ? (setGoalAddInput(''), setShowGoalAdd(true)) : navigate('/goals')}
+        >
+          <span className={styles.statLabel}>
+            Cel{topGoal ? <span className={styles.statLabelAccent}> · Odkładam</span> : ''}
+          </span>
+          {topGoal ? (
+            <>
+              <span className={styles.statValue} style={{ color: topGoal.color }}>{topGoalPct.toFixed(0)}%</span>
+              <span className={styles.statSub}>{topGoal.name}</span>
+            </>
+          ) : (
+            <>
+              <span className={styles.statValueAccent}>+</span>
+              <span className={styles.statSub}>Dodaj cel</span>
+            </>
+          )}
+        </div>
+
+        {/* Days until payday */}
+        <div className={styles.statCard}>
+          <span className={styles.statLabel}>Do wypłaty</span>
+          <span className={styles.statValue}>{daysUntilPay}</span>
+          <span className={styles.statSub}>{daysUntilPay === 1 ? 'dzień' : 'dni'}</span>
+        </div>
       </div>
 
       {/* Lucent expense message */}
