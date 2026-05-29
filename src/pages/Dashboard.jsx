@@ -45,7 +45,6 @@ export default function Dashboard() {
   const [showQuickAdd, setShowQuickAdd] = useState(false)
   const [showGoalAdd, setShowGoalAdd] = useState(false)
   const [goalAddInput, setGoalAddInput] = useState('')
-  const [hintDismissed, setHintDismissed] = useState(false)
 
   const now = new Date()
   const monthName = t.months[now.getMonth()]
@@ -98,28 +97,21 @@ export default function Dashboard() {
     })
   }, [currentSalary])
 
-  const statusBanner = useMemo(() => {
-    if (currentSalary === 0) return null
-    if (spentPercent >= 100)
-      return { text: `Budżet przekroczony o ${fmt(Math.abs(remaining))} — czas zacisnąć pasa`, color: '#ff453a', bg: 'rgba(255,69,58,0.15)' }
-    if (spentPercent >= 85)
-      return { text: `Zostało tylko ${fmt(remaining)} — ostrożnie z wydatkami`, color: '#ff9f0a', bg: 'rgba(255,159,10,0.15)' }
-    if (spentPercent >= 70)
-      return { text: `Wydałeś ${spentPercent.toFixed(0)}% budżetu — miej oko na wydatki`, color: '#ff9f0a', bg: 'rgba(255,159,10,0.12)' }
-    return null
-  }, [currentSalary, spentPercent, remaining, fmt])
-
-  // Reset hint when banner content changes
-  const statusBannerText = statusBanner?.text ?? null
-  useEffect(() => { setHintDismissed(false) }, [statusBannerText])
-
   const budgetRingColor = spentPercent < 70 ? '#30d158' : spentPercent <= 85 ? '#ff9f0a' : '#ff453a'
 
   const txCount = monthExpenses.length
   const txLabel = txCount === 1 ? 'transakcja' : txCount >= 2 && txCount <= 4 ? 'transakcje' : 'transakcji'
-  const expenseMsg = txCount === 0
-    ? 'Brak wydatków w tym miesiącu 🎉'
-    : `Wydałeś już ${fmt(expensesTotal)} — ${txCount} ${txLabel}`
+
+  const expenseMsg = useMemo(() => {
+    if (txCount === 0 && currentSalary === 0) return 'Brak wydatków w tym miesiącu 🎉'
+    if (txCount === 0 && currentSalary > 0) return `Brak wydatków — zostało ${fmt(remaining)} w budżecie`
+    const spentPart = `Wydałeś już ${fmt(expensesTotal)} (${txCount} ${txLabel})`
+    if (currentSalary === 0) return spentPart
+    if (spentPercent >= 100) return `${spentPart} — budżet przekroczony o ${fmt(Math.abs(remaining))}!`
+    if (spentPercent >= 85) return `${spentPart} — zostało tylko ${fmt(remaining)}, ostrożnie!`
+    if (spentPercent >= 70) return `${spentPart} — zostało ${fmt(remaining)}, miej oko`
+    return `${spentPart} — zostało ${fmt(remaining)}`
+  }, [txCount, currentSalary, expensesTotal, txLabel, remaining, spentPercent, fmt])
 
   const handleSalarySave = () => {
     const val = Number(salaryInput)
@@ -295,20 +287,6 @@ export default function Dashboard() {
           Wypłata
         </button>
       </div>
-
-      {/* iMessage-style advice bubble */}
-      {statusBanner && !hintDismissed && (
-        <div className={styles.bubbleWrap}>
-          <div className={styles.bubbleAvatar}>L</div>
-          <div className={styles.bubbleBody}>
-            <p className={styles.bubbleSender}>Lucent</p>
-            <div className={styles.bubble} style={{ background: statusBanner.bg, color: statusBanner.color }}>
-              {statusBanner.text}
-            </div>
-          </div>
-          <button className={styles.bubbleDismiss} onClick={() => setHintDismissed(true)}>×</button>
-        </div>
-      )}
 
       {/* Streak — minimal */}
       {currentSalary > 0 && streakCount > 0 && (
