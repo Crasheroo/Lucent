@@ -1,6 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { PieChart, Pie, Cell } from 'recharts'
 import useStore from '../store/useStore.js'
 import { CATEGORIES, CURRENCIES, formatDate } from '../utils/constants.js'
 import { useTranslation } from '../hooks/useTranslation.js'
@@ -10,6 +9,25 @@ import QuickAddModal from '../components/QuickAddModal.jsx'
 import OnboardingChecklist from '../components/OnboardingChecklist.jsx'
 import styles from './Dashboard.module.css'
 
+function DonutRing({ pct, color, size = 120, stroke = 14 }) {
+  const r = (size - stroke) / 2
+  const circ = 2 * Math.PI * r
+  const filled = Math.min(1, pct / 100)
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: 'block' }}>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth={stroke} />
+      {filled > 0 && (
+        <circle
+          cx={size / 2} cy={size / 2} r={r}
+          fill="none" stroke={color} strokeWidth={stroke}
+          strokeDasharray={`${filled * circ} ${(1 - filled) * circ}`}
+          strokeLinecap="round"
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      )}
+    </svg>
+  )
+}
 
 export default function Dashboard() {
   const navigate = useNavigate()
@@ -137,12 +155,6 @@ export default function Dashboard() {
     return t.dashboard.goodEvening
   }
 
-  // Ring helper: guards against 0-value cells in recharts
-  const ringData = (filled) => [
-    { value: Math.max(filled, 0.5) },
-    { value: Math.max(100 - filled, 0.5) },
-  ]
-
   return (
     <div className={styles.page}>
       {/* Header */}
@@ -177,19 +189,7 @@ export default function Dashboard() {
           onClick={() => { setSalaryInput(String(currentSalary || '')); setShowSalaryModal(true) }}
         >
           <div className={styles.ringChartWrap}>
-            <PieChart width={130} height={130}>
-              <Pie
-                data={ringData(spentPercent)}
-                cx={65} cy={65}
-                innerRadius={48} outerRadius={62}
-                startAngle={90} endAngle={-270}
-                dataKey="value"
-                strokeWidth={0}
-              >
-                <Cell fill={budgetRingColor} />
-                <Cell fill="rgba(255,255,255,0.07)" />
-              </Pie>
-            </PieChart>
+            <DonutRing pct={spentPercent} color={budgetRingColor} size={120} stroke={14} />
             <div className={styles.ringStickerCenter}>
               {currentSalary > 0 ? (
                 <>
@@ -227,19 +227,7 @@ export default function Dashboard() {
               style={{ cursor: 'pointer' }}
               onClick={() => navigate('/goals')}
             >
-              <PieChart width={130} height={130}>
-                <Pie
-                  data={ringData(topGoalPct)}
-                  cx={65} cy={65}
-                  innerRadius={48} outerRadius={62}
-                  startAngle={90} endAngle={-270}
-                  dataKey="value"
-                  strokeWidth={0}
-                >
-                  <Cell fill={topGoal.color} />
-                  <Cell fill="rgba(255,255,255,0.07)" />
-                </Pie>
-              </PieChart>
+              <DonutRing pct={topGoalPct} color={topGoal.color} size={120} stroke={14} />
               <div className={styles.ringStickerCenter}>
                 <span style={{ fontSize: 22, fontWeight: 800, color: topGoal.color, letterSpacing: '-0.5px', lineHeight: 1 }}>
                   {topGoalPct.toFixed(0)}%
@@ -255,18 +243,7 @@ export default function Dashboard() {
         ) : (
           <button className={styles.ringCard} onClick={() => navigate('/goals')}>
             <div className={styles.ringChartWrap}>
-              <PieChart width={130} height={130}>
-                <Pie
-                  data={[{ value: 100 }]}
-                  cx={65} cy={65}
-                  innerRadius={48} outerRadius={62}
-                  startAngle={90} endAngle={-270}
-                  dataKey="value"
-                  strokeWidth={0}
-                >
-                  <Cell fill="rgba(255,255,255,0.07)" />
-                </Pie>
-              </PieChart>
+              <DonutRing pct={0} color="#0a84ff" size={120} stroke={14} />
               <div className={styles.ringStickerCenter}>
                 <span style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-tertiary)', lineHeight: 1 }}>—</span>
                 <span style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 2 }}>brak celu</span>
