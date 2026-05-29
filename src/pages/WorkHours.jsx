@@ -63,28 +63,39 @@ export default function WorkHours() {
     return cells
   }, [workEntries, year, month, todayStr])
 
-  // Pay period for the viewed month (aligned to salaryDay from profile)
+  const isFreelance = settings?.payMode === 'freelance'
   const salaryDay = profile?.salaryDay ?? 1
+
+  // Pay period for the viewed month — used only in salary (etat) mode
   const payPeriodForMonth = useMemo(() => {
     const daysInMonth = new Date(year, month + 1, 0).getDate()
     const day = Math.min(salaryDay, daysInMonth)
     return getPayPeriod(new Date(year, month, day), salaryDay)
   }, [year, month, salaryDay])
 
-  // Working days (Mon–Fri) within the pay period for bulk distribution
+  // Working days (Mon–Fri) for bulk distribution:
+  // Freelance → calendar month; Salary → pay period
   const workingDays = useMemo(() => {
     const pad = (n) => String(n).padStart(2, '0')
     const days = []
-    const cur = new Date(payPeriodForMonth.start)
-    while (cur <= payPeriodForMonth.end) {
-      const dow = cur.getDay()
-      if (dow !== 0 && dow !== 6) {
-        days.push(`${cur.getFullYear()}-${pad(cur.getMonth() + 1)}-${pad(cur.getDate())}`)
+    if (isFreelance) {
+      const daysInMonth = new Date(year, month + 1, 0).getDate()
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dow = new Date(year, month, d).getDay()
+        if (dow !== 0 && dow !== 6) days.push(`${year}-${pad(month + 1)}-${pad(d)}`)
       }
-      cur.setDate(cur.getDate() + 1)
+    } else {
+      const cur = new Date(payPeriodForMonth.start)
+      while (cur <= payPeriodForMonth.end) {
+        const dow = cur.getDay()
+        if (dow !== 0 && dow !== 6) {
+          days.push(`${cur.getFullYear()}-${pad(cur.getMonth() + 1)}-${pad(cur.getDate())}`)
+        }
+        cur.setDate(cur.getDate() + 1)
+      }
     }
     return days
-  }, [payPeriodForMonth])
+  }, [isFreelance, year, month, payPeriodForMonth])
 
   const prevMonth = () => {
     if (month === 0) { setYear(y => y - 1); setMonth(11) } else setMonth(m => m - 1)
@@ -279,7 +290,10 @@ export default function WorkHours() {
               ? extra > 0 ? `${base}–${base + 0.5}h/dzień` : `${base}h/dzień`
               : '—'
             const fmt2 = (d) => d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })
-            return `${count} dni roboczych · ${fmt2(payPeriodForMonth.start)} – ${fmt2(payPeriodForMonth.end)} · ${perDayStr}`
+            const rangeStr = isFreelance
+              ? MONTH_NAMES[month]
+              : `${fmt2(payPeriodForMonth.start)} – ${fmt2(payPeriodForMonth.end)}`
+            return `${count} dni roboczych · ${rangeStr} · ${perDayStr}`
           })()}
         </p>
       </div>

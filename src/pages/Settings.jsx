@@ -96,6 +96,9 @@ export default function Settings() {
 
   const dailyReminder = settings?.dailyReminder ?? false
   const reminderTime = settings?.reminderTime || '21:00'
+  const payMode = settings?.payMode || 'salary'
+  const invoiceDay = settings?.invoiceDay ?? 30
+  const paymentMonthOffset = settings?.paymentMonthOffset ?? 1
 
   const handleReminderToggle = async () => {
     if (!dailyReminder) {
@@ -883,6 +886,89 @@ export default function Settings() {
           </div>
         </div>
         <p className={styles.sectionNote}>{t.settings.salaryNote}</p>
+      </div>
+
+      {/* Tryb rozliczenia */}
+      <div className={styles.section}>
+        <p className={styles.sectionLabel}>Tryb rozliczenia</p>
+        <div className={styles.group}>
+          <div className={styles.row}>
+            <div className={styles.rowLeft}>
+              <p className={styles.rowTitle}>Typ wynagrodzenia</p>
+            </div>
+            <div className={styles.themeToggle}>
+              <button
+                className={`${styles.themeBtn} ${payMode === 'salary' ? styles.themeBtnActive : ''}`}
+                onClick={() => setSettings({ payMode: 'salary' })}
+              >
+                Etat
+              </button>
+              <button
+                className={`${styles.themeBtn} ${payMode === 'freelance' ? styles.themeBtnActive : ''}`}
+                onClick={() => setSettings({ payMode: 'freelance' })}
+              >
+                Freelance
+              </button>
+            </div>
+          </div>
+          {payMode === 'freelance' && (
+            <>
+              <div className={styles.rowSeparator} />
+              <div className={styles.row}>
+                <div className={styles.rowLeft}>
+                  <p className={styles.rowTitle}>Wystawiam fakturę</p>
+                  <p className={styles.rowSub}>dnia miesiąca pracy</p>
+                </div>
+                <select
+                  className={styles.salaryDaySelect}
+                  value={invoiceDay}
+                  onChange={e => setSettings({ invoiceDay: parseInt(e.target.value) })}
+                >
+                  {Array.from({ length: 28 }, (_, i) => i + 1).map(d => (
+                    <option key={d} value={d}>{d}.</option>
+                  ))}
+                  <option value={29}>29.</option>
+                  <option value={30}>30.</option>
+                  <option value={31}>Ostatni</option>
+                </select>
+              </div>
+              <div className={styles.rowSeparator} />
+              <div className={styles.row}>
+                <div className={styles.rowLeft}>
+                  <p className={styles.rowTitle}>Wypłata przychodzi</p>
+                  <p className={styles.rowSub}>
+                    {paymentMonthOffset === 0 ? 'tego samego miesiąca' : paymentMonthOffset === 1 ? 'następnego miesiąca' : `za ${paymentMonthOffset} miesiące`}
+                  </p>
+                </div>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <select
+                    className={styles.salaryDaySelect}
+                    value={profile.salaryDay ?? 20}
+                    onChange={e => setProfile({ salaryDay: parseInt(e.target.value) })}
+                  >
+                    {Array.from({ length: 28 }, (_, i) => i + 1).map(d => (
+                      <option key={d} value={d}>{d}.</option>
+                    ))}
+                  </select>
+                  <select
+                    className={styles.salaryDaySelect}
+                    value={paymentMonthOffset}
+                    onChange={e => setSettings({ paymentMonthOffset: parseInt(e.target.value) })}
+                  >
+                    <option value={0}>ten sam mies.</option>
+                    <option value={1}>+1 miesiąc</option>
+                    <option value={2}>+2 miesiące</option>
+                  </select>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+        <p className={styles.sectionNote}>
+          {payMode === 'freelance'
+            ? `Faktura ${invoiceDay === 31 ? 'ostatniego' : invoiceDay + '.'} dnia miesiąca · Wypłata ${profile.salaryDay ?? 20}. dnia ${paymentMonthOffset === 0 ? 'tego samego miesiąca' : paymentMonthOffset === 1 ? 'następnego miesiąca' : `za ${paymentMonthOffset} miesiące`}. Godziny rozliczane wg miesiąca kalendarzowego.`
+            : 'Etat: wypłata w stałym dniu każdego miesiąca.'}
+        </p>
       </div>
 
       {/* Dane */}
