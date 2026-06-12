@@ -1,43 +1,25 @@
 {
-  "name": "lucent",
+  "name": "kiedy-jak-nie-terra-konfigurator",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:cap": "VITE_CAPACITOR=true vite build",
-    "preview": "vite preview",
-    "cap:sync": "npm run build:cap && npx cap sync",
-    "cap:android": "npm run build:cap && npx cap sync && npx cap open android",
-    "cap:ios": "npm run build:cap && npx cap sync && npx cap open ios"
+    "preview": "vite preview"
   },
   "dependencies": {
-    "@capacitor/android": "^8.3.4",
-    "@capacitor/cli": "^8.3.4",
-    "@capacitor/core": "^8.3.4",
-    "@capacitor/ios": "^8.3.4",
-    "@capacitor/local-notifications": "^8.2.0",
-    "@capacitor/splash-screen": "^8.0.1",
-    "@capacitor/status-bar": "^8.0.2",
-    "@supabase/supabase-js": "^2.106.0",
-    "clsx": "^2.1.1",
-    "date-fns": "^3.6.0",
-    "framer-motion": "^11.3.24",
-    "lucide-react": "^0.436.0",
+    "@react-three/drei": "^9.112.0",
+    "@react-three/fiber": "^8.17.0",
+    "framer-motion": "^11.3.0",
+    "lucide-react": "^0.400.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.26.0",
-    "recharts": "^2.12.7",
-    "rollup": "^4.60.4",
-    "tesseract.js": "^5.1.0",
+    "three": "^0.168.0",
     "zustand": "^4.5.4"
   },
   "devDependencies": {
-    "@types/react": "^18.3.3",
-    "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
-    "typescript": "^6.0.3",
     "vite": "^5.4.2"
   }
 }

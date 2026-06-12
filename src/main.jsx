@@ -1,22 +1,10 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import App from './App.jsx'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
 import './styles/globals.css'
+import App from './App.jsx'
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
     <App />
-  </React.StrictMode>,
+  </StrictMode>
 )
-
-if ('serviceWorker' in navigator && !import.meta.env.VITE_CAPACITOR) {
-  window.addEventListener('load', () => {
-    const swPath = import.meta.env.PROD ? '/Lucent/sw.js' : '/sw.js'
-    navigator.serviceWorker.register(swPath).catch(() => {})
-    // Auto-reload when a new SW takes control — ensures standalone app always
-    // gets the latest version without the user having to force-close and reopen.
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      window.location.reload()
-    })
-  })
-}

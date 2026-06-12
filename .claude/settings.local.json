@@ -26,7 +26,10 @@
       "PowerShell(head -50)",
       "Bash(git commit *)",
       "Bash(git push *)",
-      "Bash(git add *)"
+      "Bash(git add *)",
+      "Bash(cp \"/root/.claude/uploads/ce1ceb3f-fe4f-56f5-908b-be5670c57f17/3508d251-att.NIKyQmd6b7EKvuz4gzpDSaAcjzpCU7SnLV7d15WETvg\" /tmp/logo_check.jpg)",
+      "Read(//tmp/**)",
+      "Bash(cp \"/root/.claude/uploads/ce1ceb3f-fe4f-56f5-908b-be5670c57f17/3508d251-att.NIKyQmd6b7EKvuz4gzpDSaAcjzpCU7SnLV7d15WETvg\" public/logo.jpg && echo \"Logo copied\")"
     ]
   }
 }
