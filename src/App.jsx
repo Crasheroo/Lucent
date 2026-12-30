@@ -20,6 +20,7 @@ const Import          = lazy(() => import('./pages/Import.jsx'))
 const StatementAnalysis = lazy(() => import('./pages/StatementAnalysis.jsx'))
 const MonthlyHistory  = lazy(() => import('./pages/MonthlyHistory.jsx'))
 const Budgets         = lazy(() => import('./pages/Budgets.jsx'))
+const More            = lazy(() => import('./pages/More.jsx'))
 const WorkHours       = lazy(() => import('./pages/WorkHours.jsx'))
 
 function PageLoader() {
@@ -157,6 +158,7 @@ export default function App() {
               <Route path="/analytics"         element={page(Analytics)} />
               <Route path="/goals"             element={page(Goals)} />
               <Route path="/budgets"           element={page(Budgets)} />
+              <Route path="/more"              element={page(More)} />
               <Route path="/settings"          element={page(Settings)} />
               <Route path="/privacy"           element={page(Privacy)} />
               <Route path="/import"            element={page(Import)} />

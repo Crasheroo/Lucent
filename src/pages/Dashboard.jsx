@@ -6,7 +6,6 @@ import { useTranslation } from '../hooks/useTranslation.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
 import { localDateStr } from '../utils/dates.js'
 import { getPayPeriod } from '../utils/payPeriod.js'
-import QuickAddModal from '../components/QuickAddModal.jsx'
 import OnboardingChecklist from '../components/OnboardingChecklist.jsx'
 import styles from './Dashboard.module.css'
 
@@ -24,7 +23,6 @@ export default function Dashboard() {
 
   const [showSalaryModal, setShowSalaryModal] = useState(false)
   const [salaryInput, setSalaryInput] = useState('')
-  const [showQuickAdd, setShowQuickAdd] = useState(false)
   const [showGoalAdd, setShowGoalAdd] = useState(false)
   const [goalAddInput, setGoalAddInput] = useState('')
   const [showHoursModal, setShowHoursModal] = useState(false)
@@ -37,9 +35,6 @@ export default function Dashboard() {
   const periodMonth = payPeriod.start.getMonth()
 
   const currentSalary = getSalaryForMonth(periodYear, periodMonth)
-  const salarySetThisMonth = (monthlySalaries || []).some(
-    (ms) => ms.year === periodYear && ms.month === periodMonth
-  )
 
   const monthExpenses = useMemo(() => {
     return expenses.filter(e => {
@@ -47,6 +42,9 @@ export default function Dashboard() {
       return d >= payPeriod.start && d <= payPeriod.end
     })
   }, [expenses, payPeriod.start.getTime(), payPeriod.end.getTime()])
+
+  // Skrót „Godziny” widzą tylko osoby, które rozliczają się z godzin
+  const tracksHours = (workEntries || []).length > 0 || profile?.hourlyRate > 0 || settings?.payMode === 'freelance'
 
   const recurringTotal = getMonthlyRecurringTotal()
   const expensesTotal  = monthExpenses.reduce((s, e) => s + e.amount, 0)
@@ -121,7 +119,7 @@ export default function Dashboard() {
   )
 
   const activeGoals = (goals || []).filter(g => g.currentAmount < g.targetAmount)
-  const onboardingDone = salarySetThisMonth && expenses.length > 0 && (goals || []).length > 0
+  const onboardingDone = currentSalary > 0 && expenses.length > 0 && (goals || []).length > 0
   const topGoal = activeGoals[0] || null
   const topGoalPct = topGoal ? Math.min((topGoal.currentAmount / topGoal.targetAmount) * 100, 100) : 0
 
@@ -154,7 +152,8 @@ export default function Dashboard() {
       {/* Onboarding */}
       {!onboardingDone && (
         <OnboardingChecklist
-          hasSalary={salarySetThisMonth}
+          hasSalary={currentSalary > 0}
+          onSetSalary={() => { setSalaryInput(''); setShowSalaryModal(true) }}
           hasExpense={expenses.length > 0}
           hasGoal={(goals || []).length > 0}
         />
@@ -257,13 +256,7 @@ export default function Dashboard() {
 
       {/* Quick action chips */}
       <div className={styles.quickActions}>
-        <button className={styles.chipPrimary} onClick={() => setShowQuickAdd(true)}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-            <line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-            <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-          </svg>
-          {t.dashboard.addExpense}
-        </button>
+        {tracksHours && (
         <button className={styles.chipSecondary} onClick={() => { setHoursInput(''); setShowHoursModal(true) }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
             <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8"/>
@@ -271,6 +264,7 @@ export default function Dashboard() {
           </svg>
           Godziny
         </button>
+        )}
         <button
           className={styles.chipSecondary}
           onClick={() => { setSalaryInput(String(currentSalary || '')); setShowSalaryModal(true) }}
@@ -327,8 +321,6 @@ export default function Dashboard() {
           </div>
         )}
       </div>
-
-      {showQuickAdd && <QuickAddModal onClose={() => setShowQuickAdd(false)} />}
 
       {/* Salary modal */}
       {showSalaryModal && (

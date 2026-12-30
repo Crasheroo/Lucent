@@ -1,9 +1,9 @@
 import React, { useMemo, useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
 import {
   BarChart, Bar, XAxis, YAxis, ResponsiveContainer,
   Tooltip, Cell, CartesianGrid, ReferenceLine,
 } from 'recharts'
+import { useGoBack } from '../hooks/useGoBack.js'
 import useStore from '../store/useStore.js'
 import { CATEGORIES } from '../utils/constants.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
@@ -14,7 +14,7 @@ import styles from './MonthlyHistory.module.css'
 const DISCRETIONARY = new Set(['restaurants', 'entertainment', 'shopping', 'travel', 'fitness'])
 
 export default function MonthlyHistory() {
-  const navigate  = useNavigate()
+  const goBack = useGoBack('/analytics')
   const t         = useTranslation()
   const fmt       = useFormatCurrency()
   const { expenses, customCategories } = useStore()
@@ -105,7 +105,7 @@ export default function MonthlyHistory() {
     return (
       <div className={styles.page}>
         <div className={styles.header}>
-          <button className="back-home-btn" onClick={() => navigate(-1)}>
+          <button className="back-home-btn" onClick={goBack}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
               <path d="M19 12H5M5 12l7 7M5 12l7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
@@ -126,7 +126,7 @@ export default function MonthlyHistory() {
     <div className={styles.page}>
       {/* Header */}
       <div className={styles.header}>
-        <button className="back-home-btn" onClick={() => navigate(-1)} aria-label="Wróć">
+        <button className="back-home-btn" onClick={goBack} aria-label="Wróć">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
             <path d="M19 12H5M5 12l7 7M5 12l7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>

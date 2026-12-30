@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useGoBack } from '../hooks/useGoBack.js'
 import useStore from '../store/useStore.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
@@ -10,7 +10,7 @@ const GOAL_ICONS = ['🚗', '🏠', '✈️', '💻', '📱', '💍', '🎓', '�
 const GOAL_COLORS = ['#0a84ff', '#30d158', '#ff9f0a', '#ff453a', '#bf5af2', '#5ac8fa', '#ff6b35', '#ffd60a', '#64d2ff']
 
 export default function Goals() {
-  const navigate = useNavigate()
+  const goBack = useGoBack()
   const t = useTranslation()
   const formatAmount = useFormatCurrency()
   const { goals, addGoal, deleteGoal, addToGoal, profile, expenses, getMonthlyRecurringTotal, getSalaryForMonth } = useStore()
@@ -125,7 +125,7 @@ export default function Goals() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <button className="back-home-btn" onClick={() => navigate('/')} aria-label={t.common.back}>
+        <button className="back-home-btn" onClick={goBack} aria-label={t.common.back}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
             <path d="M19 12H5M5 12l7 7M5 12l7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>

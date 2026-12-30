@@ -2,14 +2,14 @@ import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import styles from './OnboardingChecklist.module.css'
 
-export default function OnboardingChecklist({ hasSalary, hasExpense, hasGoal }) {
+export default function OnboardingChecklist({ hasSalary, hasExpense, hasGoal, onSetSalary }) {
   const navigate = useNavigate()
   const steps = [
     {
       done: hasSalary,
       label: 'Wpisz wypłatę tego miesiąca',
       hint: 'Potrzebne do obliczenia budżetu',
-      action: null,
+      action: onSetSalary,
     },
     {
       done: hasExpense,
