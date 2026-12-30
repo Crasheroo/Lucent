@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useGoBack } from '../hooks/useGoBack.js'
 import useStore from '../store/useStore.js'
@@ -6,7 +6,8 @@ import { CATEGORIES, CURRENCIES } from '../utils/constants.js'
 import { version } from '../../package.json'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
 import { supabase, isSupabaseConfigured } from '../services/supabase.js'
-import { syncNow, hasUnsyncedChanges } from '../services/supabaseSync.js'
+import { exportBackup, importBackup } from '../services/backup.js'
+import { syncNow, hasUnsyncedChanges, deleteAccount } from '../services/supabaseSync.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import { isNative, requestNotificationPermission, scheduleDailyReminder, cancelDailyReminder } from '../services/notifications.js'
 import styles from './Settings.module.css'
@@ -327,6 +328,37 @@ export default function Settings() {
     resetStore()
   }
 
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const handleDeleteAccount = async () => {
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await deleteAccount()
+      resetStore()
+    } catch {
+      setDeleteError('Nie udało się usunąć konta. Sprawdź połączenie i spróbuj ponownie.')
+    }
+    setDeleting(false)
+  }
+
+  const backupInputRef = useRef(null)
+  const [backupMsg, setBackupMsg] = useState('')
+  const handleExport = async () => {
+    setBackupMsg('')
+    try { await exportBackup() } catch { setBackupMsg('Nie udało się utworzyć kopii.') }
+  }
+  const handleImportBackup = async (e) => {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      const added = await importBackup(file)
+      setBackupMsg(`Kopia wczytana. Nowe wydatki: ${added}.`)
+    } catch (err) { setBackupMsg(err.message) }
+  }
+
   const handleResetAll = async () => {
     if (user && supabase) await supabase.auth.signOut({ scope: 'local' })
     resetStore()
@@ -427,6 +459,19 @@ export default function Settings() {
                 <button className={styles.signOutBtn} onClick={() => handleSignOut()} disabled={signingOut}>
                   {signingOut ? t.common.loading : t.settings.signOut}
                 </button>
+              )}
+              <div className={styles.rowSeparator} />
+              {confirmDelete ? (
+                <div className={styles.confirmBox}>
+                  <p className={styles.confirmText}>Usunąć konto {user.email}? Znikną na stałe konto, wszystkie dane w chmurze i dane na tym urządzeniu.</p>
+                  {deleteError && <p className={styles.authError}>{deleteError}</p>}
+                  <div className={styles.confirmActions}>
+                    <button className={styles.confirmYes} onClick={handleDeleteAccount} disabled={deleting}>{deleting ? t.common.loading : 'Usuń na zawsze'}</button>
+                    <button className={styles.confirmNo} onClick={() => setConfirmDelete(false)} disabled={deleting}>{t.common.cancel}</button>
+                  </div>
+                </div>
+              ) : (
+                <button className={styles.signOutBtn} onClick={() => setConfirmDelete(true)}>Usuń konto</button>
               )}
             </>
           ) : (
@@ -597,8 +642,8 @@ export default function Settings() {
         </div>
       </div>
 
-      {/* Język */}
-      <div className={styles.section}>
+      {/* Język: część ekranów jest tylko po polsku, więc w sklepach na razie bez wyboru */}
+      {!isNative() && <div className={styles.section}>
         <p className={styles.sectionLabel}>{t.settings.languageSection}</p>
         <div className={styles.group}>
           <div className={styles.row}>
@@ -621,7 +666,7 @@ export default function Settings() {
             </div>
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* Waluta */}
       <div className={styles.section}>
@@ -1028,7 +1073,7 @@ export default function Settings() {
               onClick={saveGeminiKey}
               disabled={geminiInput.trim() === geminiKey}
             >
-              {geminiSaved ? '✓' : 'Zapisz'}
+              {geminiSaved ? '✓' : geminiInput.trim() ? 'Zgadzam się i zapisz' : 'Zapisz'}
             </button>
           </div>
           {geminiKey && (
@@ -1040,11 +1085,17 @@ export default function Settings() {
         </div>
         <p className={styles.sectionNote}>
           Darmowy klucz: <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-blue)' }}>aistudio.google.com</a> → Get API Key.{' '}
-          Opisy transakcji są wysyłane do Google Gemini w celu kategoryzacji. Klucz jest przechowywany tylko na tym urządzeniu.
+          Zapisując klucz, zgadzasz się na wysyłanie opisów transakcji bez kategorii do Google Gemini. Klucz zostaje tylko na tym urządzeniu. Usuń go, żeby cofnąć zgodę.
         </p>
 
         <p className={styles.sectionLabel}>Dane</p>
         <div className={styles.group}>
+          <button className={styles.dataBtn} style={{ color: 'var(--accent-blue)' }} onClick={handleExport}>Eksportuj dane</button>
+          <div className={styles.rowSeparator} />
+          <button className={styles.dataBtn} style={{ color: 'var(--accent-blue)' }} onClick={() => backupInputRef.current?.click()}>Wczytaj kopię</button>
+          <input ref={backupInputRef} type="file" accept=".json,application/json" onChange={handleImportBackup} style={{ display: 'none' }} />
+          {backupMsg && <p className={styles.confirmText} role="status" style={{ padding: '0 16px 12px' }}>{backupMsg}</p>}
+          <div className={styles.rowSeparator} />
           {confirmClear === 'expenses' ? (
             <div className={styles.confirmBox}>
               <p className={styles.confirmText}>Usunąć wszystkie wydatki{user ? ' z tego urządzenia i z chmury' : ''}? Tej operacji nie można cofnąć.</p>

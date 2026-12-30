@@ -5,7 +5,15 @@
     <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>pl</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>pl</string>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.finance</string>
 	<key>CFBundleDisplayName</key>
         <string>Lucent</string>
 	<key>CFBundleExecutable</key>
@@ -30,7 +38,7 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
@@ -44,8 +52,8 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Lucent używa aparatu do skanowania paragonów OCR.</string>
+	<string>Lucent używa aparatu, żeby odczytać kwotę, sklep i datę ze zdjęcia paragonu. Zdjęcie nie opuszcza urządzenia.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Lucent może odczytać zdjęcie paragonu z biblioteki zdjęć.</string>
+	<string>Lucent odczytuje wybrane zdjęcie paragonu. Zdjęcie nie opuszcza urządzenia.</string>
 </dict>
 </plist>

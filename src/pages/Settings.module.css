@@ -560,6 +560,7 @@
 /* AI key */
 .aiKeyRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 10px 14px;
@@ -574,7 +575,7 @@
   font-size: 14px;
   color: var(--text-primary);
   outline: none;
-  min-width: 0;
+  min-width: 220px;
   transition: border-color 0.15s;
 }
 .aiKeyInput:focus { border-color: var(--accent-blue); }

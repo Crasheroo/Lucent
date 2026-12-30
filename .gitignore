@@ -20,3 +20,10 @@ public/ocr/
 *.keystore
 *.jks
 android-test/
+
+# Generowane przez scripts/build-legal-pages.mjs
+public/privacy.html
+public/delete-account.html
+ios-test/
+app.log
+build/

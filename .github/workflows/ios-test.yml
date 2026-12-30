@@ -1,0 +1,51 @@
+name: iOS simulator test
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Bez kluczy Supabase: test nie dotyka prawdziwej bazy
+      - run: npm run build:cap
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_ANON_KEY: test
+      - run: npx cap sync ios
+      - name: Build for the simulator
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Run the app
+        run: bash scripts/ios-smoke-test.sh build/ios/Build/Products/Debug-iphonesimulator/App.app
+      - name: Print small previews to the log
+        if: always()
+        run: |
+          for f in ios-test/*.png; do
+            sips -s format jpeg -s formatOptions 60 --resampleWidth 400 "$f" --out /tmp/p.jpg >/dev/null
+            echo "PREVIEW $(basename "$f" .png) $(base64 -i /tmp/p.jpg | tr -d '\n')"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-screenshots
+          path: ios-test/
+          retention-days: 14

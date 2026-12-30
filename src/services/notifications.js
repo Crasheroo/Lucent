@@ -23,12 +23,14 @@ export async function scheduleDailyReminder(time = '21:00', lang = 'pl') {
 
   await cancelDailyReminder()
 
-  // Bez kanału Android 8+ po cichu odrzuca powiadomienie
-  await LocalNotifications.createChannel({
-    id: 'reminders',
-    name: lang === 'pl' ? 'Przypomnienia' : 'Reminders',
-    importance: 3,
-  })
+  // Bez kanału Android 8+ po cichu odrzuca powiadomienie (iOS kanałów nie ma)
+  if (Capacitor.getPlatform() === 'android') {
+    await LocalNotifications.createChannel({
+      id: 'reminders',
+      name: lang === 'pl' ? 'Przypomnienia' : 'Reminders',
+      importance: 3,
+    })
+  }
 
   const body = lang === 'pl'
     ? 'Czy zapisałeś wydatki z dzisiaj?'
