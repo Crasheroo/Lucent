@@ -51,7 +51,13 @@ export async function scanReceipt(base64Image, mimeType = 'image/jpeg', onProgre
   const processedBase64 = await preprocessImage(base64Image, mimeType)
   onProgress?.(10)
 
+  const ocrBase = new URL(`${import.meta.env.BASE_URL}ocr`, window.location.origin).href
   const worker = await createWorker('pol+eng', 1, {
+    workerPath: `${ocrBase}/worker.min.js`,
+    corePath: ocrBase,
+    langPath: ocrBase,
+    workerBlobURL: false,
+    gzip: false,
     logger: (m) => {
       if (onProgress && m.status === 'recognizing text') {
         onProgress(10 + Math.round(m.progress * 85))
