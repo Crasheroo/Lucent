@@ -15,3 +15,7 @@ ios/App/DerivedData/
 
 # Pliki OCR kopiowane z node_modules przy budowaniu
 public/ocr/
+
+# Klucze podpisu Androida
+*.keystore
+*.jks
