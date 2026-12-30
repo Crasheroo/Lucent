@@ -198,7 +198,9 @@ export default function Settings() {
     setNewCatName(''); setNewCatIcon('🏷️'); setNewCatColor('#0a84ff'); setCatError(''); setShowAddCat(false)
   }
 
-  const [authTab, setAuthTab] = useState('google')
+  // Logowanie Google w aplikacji Android wymaga deep linku, na razie działa tylko w wersji web
+  const googleAvailable = !isNative()
+  const [authTab, setAuthTab] = useState(googleAvailable ? 'google' : 'email')
   const [authAction, setAuthAction] = useState('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -267,9 +269,12 @@ export default function Settings() {
     }
     setAuthLoading(true)
     try {
-      const base = import.meta.env.PROD ? '/Lucent' : ''
+      // Z aplikacji link z maila otwiera się w przeglądarce, więc prowadzi do wersji web
+      const base = isNative()
+        ? 'https://crasheroo.github.io/Lucent'
+        : `${window.location.origin}${import.meta.env.PROD ? '/Lucent' : ''}`
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}${base}/settings`,
+        redirectTo: `${base}/settings`,
       })
       if (error) throw error
       setResetSent(true)
@@ -425,7 +430,7 @@ export default function Settings() {
             </>
           ) : (
             <>
-              <div className={styles.authTabs}>
+              {googleAvailable && <div className={styles.authTabs}>
                 <button
                   className={`${styles.authTab} ${authTab === 'google' ? styles.authTabActive : ''}`}
                   onClick={() => { setAuthTab('google'); clearForm() }}
@@ -438,7 +443,7 @@ export default function Settings() {
                 >
                   {t.settings.authTabEmail}
                 </button>
-              </div>
+              </div>}
 
               {authTab === 'google' ? (
                 <button className={styles.googleBtn} onClick={handleGoogleLogin}>

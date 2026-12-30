@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import useStore from '../store/useStore.js'
 import { CATEGORIES, CURRENCIES } from '../utils/constants.js'
+import { localDateStr, dateInputToISO } from '../utils/dates.js'
 import { scanReceipt } from '../services/ocr.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import styles from './AddExpense.module.css'
@@ -28,7 +29,7 @@ export default function AddExpense() {
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('food')
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0])
+  const [date, setDate] = useState(localDateStr())
   const [scanning, setScanning] = useState(false)
   const [scanProgress, setScanProgress] = useState(0)
   const [scanResult, setScanResult] = useState(null)
@@ -56,7 +57,7 @@ export default function AddExpense() {
       amount: Number(amount),
       description: description.trim() || allCategories.find((c) => c.id === category)?.label || 'Wydatek',
       category,
-      date: new Date(date).toISOString(),
+      date: dateInputToISO(date || localDateStr()),
     })
     navigate(-1)
   }

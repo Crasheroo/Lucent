@@ -4,6 +4,7 @@ import useStore from '../store/useStore.js'
 import { CATEGORIES, CURRENCIES, formatDate } from '../utils/constants.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
+import { localDateStr } from '../utils/dates.js'
 import { getPayPeriod } from '../utils/payPeriod.js'
 import QuickAddModal from '../components/QuickAddModal.jsx'
 import OnboardingChecklist from '../components/OnboardingChecklist.jsx'
@@ -55,22 +56,22 @@ export default function Dashboard() {
 
   const daysInPeriod = Math.max(1, Math.round((payPeriod.end - payPeriod.start) / 86_400_000) + 1)
   const dailyBudget  = currentSalary > 0 ? currentSalary / daysInPeriod : 0
-  const todayStr     = now.toISOString().slice(0, 10)
+  const todayStr     = localDateStr(now)
   const todayWorkEntry = useMemo(() => (workEntries || []).find(e => e.date.slice(0, 10) === todayStr), [workEntries, todayStr])
-  const todaySpent   = monthExpenses.filter(e => e.date.slice(0, 10) === todayStr).reduce((s, e) => s + e.amount, 0)
+  const todaySpent   = monthExpenses.filter(e => localDateStr(e.date) === todayStr).reduce((s, e) => s + e.amount, 0)
   const dailyRemaining = dailyBudget - todaySpent
   const daysUntilPay = Math.max(0, Math.round((payPeriod.end - now) / 86_400_000))
 
   useEffect(() => {
     if (currentSalary === 0) return
     const today = new Date()
-    const tStr  = today.toISOString().slice(0, 10)
+    const tStr  = localDateStr(today)
     if ((streak?.lastCheckedDate || '') >= tStr) return
 
     const yest  = new Date(today); yest.setDate(yest.getDate() - 1)
-    const yStr  = yest.toISOString().slice(0, 10)
+    const yStr  = localDateStr(yest)
     const ySpent = expenses
-      .filter(e => e.date.slice(0, 10) === yStr)
+      .filter(e => localDateStr(e.date) === yStr)
       .reduce((s, e) => s + e.amount, 0)
 
     const consecutive = streak?.lastCheckedDate === yStr

@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useStore from '../store/useStore.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
+import { localDateStr } from '../utils/dates.js'
 import { getPayPeriod } from '../utils/payPeriod.js'
 import styles from './WorkHours.module.css'
 
@@ -15,7 +16,7 @@ export default function WorkHours() {
   const { profile, setProfile, settings, workEntries, addWorkEntry, editWorkEntry, deleteWorkEntry, setMonthlySalary } = useStore()
 
   const now      = new Date()
-  const todayStr = now.toISOString().slice(0, 10)
+  const todayStr = localDateStr(now)
   const accent   = settings?.accent || '#0a84ff'
 
   const [year, setYear]   = useState(now.getFullYear())

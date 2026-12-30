@@ -4,6 +4,7 @@ import useStore from '../store/useStore.js'
 import { CATEGORIES, formatDate } from '../utils/constants.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
 import { useTranslation } from '../hooks/useTranslation.js'
+import { localDateStr } from '../utils/dates.js'
 import { parseBank, readFileAsText } from '../services/bankParser.js'
 import { aiCategorizeTransactions } from '../services/aiCategorizer.js'
 import styles from './Import.module.css'
@@ -126,8 +127,8 @@ export default function Import() {
     if (Object.keys(cacheEntries).length > 0) updateMerchantCache(cacheEntries)
     if (importedDates.length > 0) {
       importedDates.sort((a, b) => a - b)
-      const from = importedDates[0].toISOString().slice(0, 10)
-      const to   = importedDates[importedDates.length - 1].toISOString().slice(0, 10)
+      const from = localDateStr(importedDates[0])
+      const to   = localDateStr(importedDates[importedDates.length - 1])
       setImportedRange({ from, to })
     }
     setImportedCount(count)
