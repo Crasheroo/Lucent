@@ -908,3 +908,13 @@
     padding: 32px 20px;
   }
 }
+
+.adviceHeading {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin: 4px 4px 8px;
+}
+
+.adviceWrap { margin: 0 16px; }
+.adviceWrap .adviceCard { background: var(--bg-secondary); }

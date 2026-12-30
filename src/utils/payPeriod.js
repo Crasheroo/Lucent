@@ -30,6 +30,13 @@ export function getPayPeriod(referenceDate, salaryDay) {
   return { start, end }
 }
 
+// Okres rozliczeniowy sprzed `n` okresów. Nie używa setMonth na dowolnym dniu,
+// bo 31. dnia miesiąca przeskakiwało to o miesiąc za daleko.
+export function getPastPayPeriod(referenceDate, salaryDay, n) {
+  const { start } = getPayPeriod(referenceDate, salaryDay)
+  return getPayPeriod(new Date(start.getFullYear(), start.getMonth() - n, start.getDate()), salaryDay)
+}
+
 export function formatPeriodLabel(start, end) {
   const opts = { day: 'numeric', month: 'short' }
   const s = start.toLocaleDateString('pl-PL', opts)

@@ -33,9 +33,11 @@ PLANOWANIE
 • Budżet liczony od dnia wypłaty, a nie tylko od pierwszego
 
 ANALIZA
+• Prognoza, ile zostanie Ci na koniec miesiąca
+• Wykrywanie subskrypcji, podwyżek i podwójnych płatności
 • Podział wydatków na kategorie i trendy z ostatnich miesięcy
 • Porównanie z poprzednimi miesiącami
-• Podpowiedzi wyliczone z Twoich danych
+• Podpowiedzi wyliczane w telefonie z Twoich danych
 
 PRACA NA GODZINY
 • Kalendarz godzin, który sam liczy zarobek ze stawki
