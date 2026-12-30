@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useCallback } from 'react'
 import { useGoBack } from '../hooks/useGoBack.js'
+import { useRecurringTotals } from '../hooks/useRecurringTotals.js'
 import useStore from '../store/useStore.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
@@ -13,7 +14,7 @@ export default function Goals() {
   const goBack = useGoBack()
   const t = useTranslation()
   const formatAmount = useFormatCurrency()
-  const { goals, addGoal, deleteGoal, addToGoal, profile, expenses, getMonthlyRecurringTotal, getSalaryForMonth } = useStore()
+  const { goals, addGoal, deleteGoal, addToGoal, profile, expenses, getSalaryForMonth } = useStore()
 
   const monthsToLabel = t.goals.monthsLabel
 
@@ -67,13 +68,12 @@ export default function Goals() {
     }
   }
 
-  const recurringTotal = getMonthlyRecurringTotal()
+  const { pending: recurringTotal, extra: recurringExtra } = useRecurringTotals()
 
   const avgMonthlyExpenses = useMemo(() => {
     const months = []
     for (let i = 1; i <= 3; i++) {
-      const d = new Date()
-      d.setMonth(d.getMonth() - i)
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
       const m = d.getMonth()
       const y = d.getFullYear()
       const total = expenses
@@ -97,7 +97,7 @@ export default function Goals() {
   }, [expenses])
 
   const currentSalary = getSalaryForMonth(now.getFullYear(), now.getMonth())
-  const monthlyCapacity = Math.max(0, currentSalary - recurringTotal - avgMonthlyExpenses)
+  const monthlyCapacity = Math.max(0, currentSalary - recurringExtra - avgMonthlyExpenses)
   const thisMonthFree = Math.max(0, currentSalary - recurringTotal - thisMonthExpenses)
 
   const handleAdd = () => {
@@ -154,7 +154,7 @@ export default function Goals() {
           </div>
         </div>
         <p className={styles.capNote}>
-          {t.goals.capacityNote(formatAmount(currentSalary), formatAmount(recurringTotal), formatAmount(Math.round(avgMonthlyExpenses)))}
+          {t.goals.capacityNote(formatAmount(currentSalary), formatAmount(recurringExtra), formatAmount(Math.round(avgMonthlyExpenses)))}
         </p>
       </div>
 
@@ -352,7 +352,7 @@ export default function Goals() {
             </div>
             <div className={styles.reportRow}>
               <span className={styles.reportLabel}>{t.goals.recurringPayments}</span>
-              <span className={styles.reportValue} style={{ color: '#ff453a' }}>-{formatAmount(recurringTotal)}</span>
+              <span className={styles.reportValue} style={{ color: '#ff453a' }}>-{formatAmount(recurringExtra)}</span>
             </div>
             <div className={styles.reportRow}>
               <span className={styles.reportLabel}>{t.goals.avgExpenses}</span>

@@ -5,6 +5,8 @@ import { CATEGORIES, formatDate } from '../utils/constants.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import { localDateStr } from '../utils/dates.js'
+import { isNative } from '../services/notifications.js'
+import { buildMemory, applyMemory } from '../services/merchants.js'
 import { parseBank, readFileAsText } from '../services/bankParser.js'
 import { aiCategorizeTransactions } from '../services/aiCategorizer.js'
 import styles from './Import.module.css'
@@ -29,6 +31,8 @@ export default function Import() {
   const [importedCount, setImportedCount] = useState(0)
   const [skippedCount, setSkippedCount] = useState(0)
   const [importedRange, setImportedRange] = useState(null)
+  const [remembered, setRemembered] = useState(0)
+  const autoCatsRef = useRef({}) // kategorie nadane automatycznie, do odróżnienia wyborów ręcznych
   const mountedRef = useRef(true)
   useEffect(() => () => { mountedRef.current = false }, [])
 
@@ -47,7 +51,10 @@ export default function Import() {
           if (!existingIds.has(cat.id)) addCustomCategory(cat)
         }
         const count = Object.keys(aiCats).length
-        if (count > 0) setCats(prev => ({ ...prev, ...aiCats }))
+        if (count > 0) {
+          autoCatsRef.current = { ...autoCatsRef.current, ...aiCats }
+          setCats(prev => ({ ...prev, ...aiCats }))
+        }
         setAiStatus(`ok:${count}`)
       }
     } catch (e) {
@@ -64,12 +71,17 @@ export default function Import() {
     setAiStatus('')
     try {
       const text = await readFileAsText(file)
-      const parsed = parseBank(text)
-      if (!parsed || parsed.length === 0) {
+      const raw = parseBank(text)
+      if (!raw || raw.length === 0) {
         setError(t.import.errorParse)
         setParsing(false)
         return
       }
+      // Kategorie zapamiętane z wcześniejszych wydatków: na urządzeniu i bez AI
+      const memory = buildMemory(expenses, new Set(allCategories.map((c) => c.id)), merchantCache)
+      const { transactions: parsed, remembered: count } = applyMemory(raw, memory)
+      setRemembered(count)
+
       const sel = {}, catMap = {}
       parsed.forEach((tx, i) => {
         sel[i] = tx.isExpense && !tx.isInternal
@@ -78,11 +90,12 @@ export default function Import() {
       setTransactions(parsed)
       setSelected(sel)
       setCats(catMap)
+      autoCatsRef.current = catMap
       setStep('summary')
       setParsing(false)
 
-      // Tylko własny klucz użytkownika: klucz wbudowany w aplikację byłby publiczny
-      const apiKey = settings?.geminiApiKey?.trim()
+      // AI tylko w wersji web i tylko z własnym kluczem użytkownika
+      const apiKey = !isNative() && settings?.geminiApiKey?.trim()
       if (!apiKey) {
         setAiStatus('nokey')
         return
@@ -118,6 +131,7 @@ export default function Import() {
         description: tx.description,
         category: finalCat,
         date: tx.date,
+        ...(finalCat !== autoCatsRef.current[i] && { categoryChosenAt: Date.now() }),
       })
       const key = (tx.description || '').toLowerCase().trim()
       if (key && finalCat && finalCat !== 'other') cacheEntries[key] = finalCat
@@ -191,7 +205,7 @@ export default function Import() {
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
-          Plik przetwarzany wyłącznie lokalnie — dane nie opuszczają urządzenia
+          {!isNative() && settings?.geminiApiKey ? 'Plik odczytujemy na urządzeniu. Opisy bez kategorii trafią do Google Gemini' : 'Plik jest przetwarzany tylko na Twoim urządzeniu'}
         </div>
 
         <div className={styles.infoCard}>
@@ -289,7 +303,7 @@ export default function Import() {
               </p>
             ) : aiStatus === 'nokey' ? (
               <p className={styles.subtitle} style={{ color: 'var(--text-tertiary)' }}>
-                Kategoryzacja automatyczna
+                {remembered > 0 ? `Zapamiętane kategorie: ${remembered}` : 'Kategoryzacja automatyczna'}
               </p>
             ) : aiStatus === 'none' ? (
               <p className={styles.subtitle} style={{ color: 'var(--text-tertiary)' }}>

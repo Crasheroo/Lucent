@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import styles from './UndoToast.module.css'
 
-export default function UndoToast({ message, onUndo, onDismiss, duration = 4000 }) {
+export default function UndoToast({ message, onUndo, onDismiss, actionLabel = 'Cofnij', duration = 4000 }) {
   const [progress, setProgress] = useState(100)
 
   useEffect(() => {
@@ -22,7 +22,7 @@ export default function UndoToast({ message, onUndo, onDismiss, duration = 4000 
     <div className={styles.toast}>
       <div className={styles.progressBar} style={{ width: `${progress}%` }} />
       <span className={styles.message}>{message}</span>
-      <button className={styles.undoBtn} onClick={onUndo}>Cofnij</button>
+      <button className={styles.undoBtn} onClick={onUndo}>{actionLabel}</button>
     </div>
   )
 }

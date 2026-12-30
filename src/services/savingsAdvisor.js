@@ -1,3 +1,5 @@
+import { median } from './analysis.js'
+
 // Benchmark: max recommended % of salary per category
 const BENCHMARKS = {
   food:          0.15,
@@ -76,48 +78,25 @@ const TIPS = {
   ],
 }
 
-function median(arr) {
-  if (!arr.length) return 0
-  const s = [...arr].sort((a, b) => a - b)
-  const m = Math.floor(s.length / 2)
-  return s.length % 2 === 0 ? (s[m - 1] + s[m]) / 2 : s[m]
-}
+// Kategorie, w których podpowiadamy cięcia mimo wydatków w normie.
+// Zdrowia, rachunków i edukacji celowo tu nie ma.
+const FLEXIBLE = new Set(['restaurants', 'entertainment', 'shopping', 'subscriptions', 'food', 'transport'])
 
 /**
- * generateSavingsAdvice({ expenses, salary, goals, recurringTotal })
- * Uses ALL historical expenses (not a filtered window) — needs full picture for averages.
+ * past: pełne okresy rozliczeniowe z analysis.js (najwyżej 6 ostatnich)
+ * recurringExtra: stałe płatności, których nie ma wśród wydatków
  * Returns null when not enough data.
  */
-export function generateSavingsAdvice({ expenses, salary, goals = [], recurringTotal = 0 }) {
-  if (!expenses.length || salary <= 0) return null
+export function generateSavingsAdvice({ past = [], salary, goals = [], recurringExtra = 0 }) {
+  const monthCount = past.length
+  if (!monthCount || salary <= 0) return null
 
-  const now = new Date()
-  const currentYM = `${now.getFullYear()}-${now.getMonth()}`
-
-  // Group into complete calendar months (skip current incomplete month)
-  const byMonth = {}
-  expenses.forEach(e => {
-    const d = new Date(e.date)
-    const key = `${d.getFullYear()}-${d.getMonth()}`
-    if (key === currentYM) return
-    if (!byMonth[key]) byMonth[key] = []
-    byMonth[key].push(e)
-  })
-
-  const completeMonths = Object.keys(byMonth)
-  const monthCount = completeMonths.length
-  if (monthCount === 0) return null
-
-  // Per-category monthly amounts
+  // Suma kategorii w każdym okresie, także zero: jednorazowy zakup to nie stały koszt
   const catByMonth = {}
-  completeMonths.forEach(mKey => {
-    const sums = {}
-    byMonth[mKey].forEach(e => { sums[e.category] = (sums[e.category] || 0) + e.amount })
-    Object.entries(sums).forEach(([cat, amt]) => {
-      if (!catByMonth[cat]) catByMonth[cat] = []
-      catByMonth[cat].push(amt)
-    })
-  })
+  for (const cat of new Set(past.flatMap((p) => p.items.map((e) => e.category)))) {
+    catByMonth[cat] = past.map((p) =>
+      p.items.filter((e) => e.category === cat).reduce((s, e) => s + e.amount, 0))
+  }
 
   // Build category stats
   const catStats = {}
@@ -142,7 +121,8 @@ export function generateSavingsAdvice({ expenses, salary, goals = [], recurringT
   const recommendations = []
   Object.values(catStats).forEach(stat => {
     if (stat.benchmarkAmt == null) return // no benchmark (travel)
-    if (stat.median < 50) return          // negligible
+    if (stat.median < salary * 0.005) return // drobiazg
+    if (!stat.overBenchmark && !FLEXIBLE.has(stat.catId)) return
 
     const reductionPct = REDUCTION[stat.catId] || 0.15
     let savingsMonthly, reason
@@ -155,7 +135,7 @@ export function generateSavingsAdvice({ expenses, salary, goals = [], recurringT
       reason = 'opportunity'
     }
 
-    if (savingsMonthly < 25) return
+    if (savingsMonthly < salary * 0.003) return
 
     recommendations.push({
       catId:         stat.catId,
@@ -180,10 +160,10 @@ export function generateSavingsAdvice({ expenses, salary, goals = [], recurringT
   const totalPotentialMonthly = recommendations.reduce((s, r) => s + r.savingsMonthly, 0)
 
   // Average monthly spend across complete months
-  const avgMonthlySpend = completeMonths.reduce((s, mKey) =>
-    s + byMonth[mKey].reduce((ms, e) => ms + e.amount, 0), 0) / monthCount
+  const avgMonthlySpend = past.reduce((s, p) =>
+    s + p.items.reduce((ps, e) => ps + e.amount, 0), 0) / monthCount
 
-  const currentMonthlySavings = salary - avgMonthlySpend - recurringTotal
+  const currentMonthlySavings = salary - avgMonthlySpend - recurringExtra
   const optimizedMonthlySavings = currentMonthlySavings + totalPotentialMonthly
 
   // Goal simulations
@@ -202,7 +182,7 @@ export function generateSavingsAdvice({ expenses, salary, goals = [], recurringT
         monthsSaved: (monthsNow != null && monthsOpt != null) ? monthsNow - monthsOpt : null,
       }
     })
-    .filter(g => g.monthsNow != null || g.monthsOpt != null)
+    .filter(g => g.monthsOpt != null && g.monthsSaved !== 0)
     .slice(0, 3)
 
   return {

@@ -11,6 +11,7 @@
   background: var(--bg-secondary, #1c1c1e);
   border: 0.5px solid var(--separator, rgba(84,84,88,0.65));
   border-radius: 14px;
+  width: max-content;
   min-width: 260px;
   max-width: calc(100vw - 32px);
   box-shadow: 0 8px 32px rgba(0,0,0,0.45);

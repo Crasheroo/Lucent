@@ -51,7 +51,7 @@ jobs:
       - name: Build test APK
         if: env.IS_RELEASE != 'true'
         working-directory: android
-        run: bash ./gradlew assembleDebug --no-daemon
+        run: bash ./gradlew assembleDebug bundleRelease --no-daemon   # bundleRelease: sprawdza, czy pakiet do Google Play się buduje
 
       - name: Upload test APK
         if: env.IS_RELEASE != 'true'
@@ -62,7 +62,7 @@ jobs:
           retention-days: 30
 
       # Wydanie: po wypchnięciu tagu, np. v1.1.0
-      - name: Build signed release APK
+      - name: Build signed release (AAB and APK)
         if: env.IS_RELEASE == 'true'
         working-directory: android
         env:
@@ -77,11 +77,14 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/lucent.keystore"
           export KEYSTORE_FILE="$RUNNER_TEMP/lucent.keystore"
           export VERSION_NAME="${GITHUB_REF_NAME#v}"
-          bash ./gradlew assembleRelease --no-daemon
+          node ../scripts/check-store-ready.mjs
+          # .aab do Google Play, .apk do instalacji bezpośredniej
+          bash ./gradlew bundleRelease assembleRelease --no-daemon
+          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/lucent-$VERSION_NAME.aab"
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/lucent-$VERSION_NAME.apk"
 
       - name: Publish release
         if: env.IS_RELEASE == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/lucent-*.apk --title "Lucent $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/lucent-*.aab "$RUNNER_TEMP"/lucent-*.apk --title "Lucent $GITHUB_REF_NAME" --generate-notes

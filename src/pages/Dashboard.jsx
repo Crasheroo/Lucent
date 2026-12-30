@@ -5,6 +5,7 @@ import { CATEGORIES, CURRENCIES, formatDate } from '../utils/constants.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
 import { localDateStr } from '../utils/dates.js'
+import { useRecurringTotals } from '../hooks/useRecurringTotals.js'
 import { getPayPeriod } from '../utils/payPeriod.js'
 import OnboardingChecklist from '../components/OnboardingChecklist.jsx'
 import styles from './Dashboard.module.css'
@@ -12,7 +13,7 @@ import styles from './Dashboard.module.css'
 export default function Dashboard() {
   const navigate = useNavigate()
   const { profile, expenses, goals, monthlySalaries, customCategories,
-          getMonthlyRecurringTotal, getSalaryForMonth,
+          getSalaryForMonth,
           setMonthlySalary, addToGoal, settings, streak, updateStreak,
           workEntries, addWorkEntry, editWorkEntry } = useStore()
   const t = useTranslation()
@@ -46,7 +47,7 @@ export default function Dashboard() {
   // Skrót „Godziny” widzą tylko osoby, które rozliczają się z godzin
   const tracksHours = (workEntries || []).length > 0 || profile?.hourlyRate > 0 || settings?.payMode === 'freelance'
 
-  const recurringTotal = getMonthlyRecurringTotal()
+  const { pending: recurringTotal } = useRecurringTotals()
   const expensesTotal  = monthExpenses.reduce((s, e) => s + e.amount, 0)
   const totalSpent     = expensesTotal + recurringTotal
   const remaining      = currentSalary - totalSpent

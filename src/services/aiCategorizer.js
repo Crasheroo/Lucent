@@ -46,38 +46,8 @@ ${JSON.stringify(items)}
 Format: [{"id":0,"cat":"food"},...]`
 }
 
-// Discover which model is actually available for this API key — cached per key
-const _modelCache = {}
-
-async function discoverModel(apiKey, signal) {
-  if (_modelCache[apiKey]) return _modelCache[apiKey]
-
-  for (const version of ['v1beta', 'v1']) {
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/${version}/models?key=${apiKey}`,
-        { signal }
-      )
-      if (!res.ok) continue
-      const { models = [] } = await res.json()
-      const usable = models
-        .filter(m => m.supportedGenerationMethods?.includes('generateContent'))
-        .filter(m => !m.name.includes('embedding') && !m.name.includes('aqa') && !m.name.includes('vision'))
-        .sort((a, b) => {
-          const score = n => n.includes('flash') ? (n.includes('2') ? 3 : 2) : 1
-          return score(b.name) - score(a.name)
-        })
-      if (usable.length > 0) {
-        const chosen = { version, name: usable[0].name.replace('models/', '') }
-        _modelCache[apiKey] = chosen
-        return chosen
-      }
-    } catch (e) {
-      if (e?.name === 'AbortError') throw e
-    }
-  }
-  throw new Error('Brak dostępnych modeli Gemini dla tego klucza API')
-}
+// Stały, tani model. Wybieranie z listy Google mogło trafić na drogi albo wycofany.
+const MODEL = 'gemini-3.5-flash-lite'
 
 function extractJsonArray(text) {
   const stripped = text.replace(/```(?:json)?/gi, '').replace(/```/g, '').trim()
@@ -112,12 +82,11 @@ function extractJsonArray(text) {
 }
 
 async function callGemini(items, apiKey, signal, attempt = 0) {
-  const { version, name } = await discoverModel(apiKey, signal)
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/${version}/models/${name}:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
         contents: [{ parts: [{ text: buildPrompt(items) }] }],
         generationConfig: { temperature: 0, maxOutputTokens: 4096 },
@@ -209,9 +178,6 @@ async function _runCategorization(transactions, apiKey, signal, merchantCache = 
 
   const CHUNK = 25
   const CONCURRENCY = 3
-
-  // Rozgrzej cache modelu przed równoległymi requestami
-  await discoverModel(apiKey, signal)
 
   // Podziel na chunki
   const chunks = []

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   PieChart, Pie, Cell, ResponsiveContainer,
@@ -8,7 +8,10 @@ import useStore from '../store/useStore.js'
 import { CATEGORIES, formatDate } from '../utils/constants.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
-import { getPayPeriod, formatPeriodLabel } from '../utils/payPeriod.js'
+import { getPayPeriod, getPastPayPeriod, formatPeriodLabel } from '../utils/payPeriod.js'
+import InsightsPanel from '../components/InsightsPanel.jsx'
+import { useRecurringTotals } from '../hooks/useRecurringTotals.js'
+import { analyze } from '../services/analysis.js'
 import { generateSavingsAdvice } from '../services/savingsAdvisor.js'
 import styles from './Analytics.module.css'
 
@@ -18,7 +21,7 @@ export default function Analytics() {
   const navigate = useNavigate()
   const t = useTranslation()
   const formatAmount = useFormatCurrency()
-  const { expenses, customCategories, goals, recurring, getMonthlyRecurringTotal, getSalaryForMonth, profile } = useStore()
+  const { expenses, customCategories, goals, recurring, getSalaryForMonth, profile, categoryBudgets } = useStore()
   const allCategories = [...CATEGORIES, ...(customCategories || [])]
   const [activeTab, setActiveTab] = useState('advice')
   const [selectedCatId, setSelectedCatId] = useState(null)
@@ -57,9 +60,7 @@ export default function Analytics() {
   const last6Months = useMemo(() => {
     const result = []
     for (let i = 5; i >= 0; i--) {
-      const ref = new Date()
-      ref.setMonth(ref.getMonth() - i)
-      const period = getPayPeriod(ref, salaryDay)
+      const period = getPastPayPeriod(new Date(), salaryDay, i)
       const periodExp = expenses.filter(e => {
         const d = new Date(e.date)
         return d >= period.start && d <= period.end
@@ -76,16 +77,24 @@ export default function Analytics() {
     return result
   }, [expenses, getSalaryForMonth, salaryDay, t.monthsShort])
 
-  const recurringTotal = getMonthlyRecurringTotal()
+  const { pending: recurringTotal } = useRecurringTotals()
   const expensesTotal = monthExpenses.reduce((s, e) => s + e.amount, 0)
   const totalSpent = expensesTotal + recurringTotal
   const currentSalary = getSalaryForMonth(payPeriod.start.getFullYear(), payPeriod.start.getMonth())
   const saved = currentSalary - totalSpent
   const savingRate = currentSalary > 0 ? (saved / currentSalary) * 100 : 0
 
+  const analysis = useMemo(
+    () => analyze({ expenses, recurring: recurring || [], salary: currentSalary, salaryDay, budgets: categoryBudgets }),
+    [expenses, recurring, currentSalary, salaryDay, categoryBudgets, now.toDateString()]
+  )
   const savingsAdvice = useMemo(() =>
-    generateSavingsAdvice({ expenses, salary: currentSalary, goals: goals || [], recurringTotal }),
-    [expenses, currentSalary, goals, recurringTotal]
+    generateSavingsAdvice({ past: analysis.periods.past, salary: currentSalary, goals: goals || [], recurringExtra: analysis.recurringExtra }),
+    [analysis, currentSalary, goals]
+  )
+  const categoryName = useCallback(
+    (id) => [...CATEGORIES, ...(customCategories || [])].find((c) => c.id === id)?.label || 'Inne',
+    [customCategories]
   )
 
   // === Poduszka finansowa ===
@@ -106,9 +115,7 @@ export default function Analytics() {
     let foodTotal = 0
     let foodMonthsWithData = 0
     for (let i = 1; i <= 3; i++) {
-      const ref = new Date(now)
-      ref.setMonth(ref.getMonth() - i)
-      const period = getPayPeriod(ref, salaryDay)
+      const period = getPastPayPeriod(now, salaryDay, i)
       const monthFood = expenses
         .filter(e => {
           const d = new Date(e.date)
@@ -413,11 +420,20 @@ export default function Analytics() {
       })()}
 
       {activeTab === 'advice' && (
-        <div className={styles.chartSection}>
-          {!savingsAdvice ? (
+        <div className={styles.adviceWrap}>
+          <InsightsPanel
+            analysis={analysis}
+            salary={currentSalary}
+            goals={goals || []}
+            budgets={categoryBudgets}
+            categoryName={categoryName}
+            format={formatAmount}
+          />
+          {savingsAdvice && <h2 className={styles.adviceHeading}>Gdzie możesz oszczędzić</h2>}
+          {!savingsAdvice ? expenses.length === 0 && (
             <div className={styles.empty}>
               <span>📊</span>
-              <p>Potrzebujesz przynajmniej 1 pełny miesiąc danych historycznych</p>
+              <p>Dodaj pierwsze wydatki, a pokażę Ci prognozę i porady</p>
             </div>
           ) : (
             <>

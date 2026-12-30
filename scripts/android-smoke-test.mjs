@@ -123,10 +123,18 @@ await js(`[...document.querySelectorAll('button')].filter(b => b.textContent.tri
 check('wydatek zapisany', await js(`JSON.parse(localStorage['lucent-storage']).state.expenses.length`) === 1)
 shell('svc wifi enable'); shell('svc data enable')
 
+// Analiza: podsumowanie trafia do systemowego okna udostępniania
+await js(`setTimeout(() => location.replace('/analytics'), 50); 1`); await sleep(3500)
+await clickText('Udostępnij podsumowanie'); await sleep(3000)
+const top = shell('dumpsys activity activities | grep -m1 topResumedActivity || true')
+check('analiza: okno udostępniania się otwiera', /chooser|resolver/i.test(top), top.trim().slice(0, 140))
+await back()
+
 // Przypomnienie za 2 minuty
 await js(`setTimeout(() => location.replace('/settings'), 50); 1`); await sleep(3000)
 await waitFor(`!!document.querySelector('[role=switch]')`)
 check('na Androidzie nie ma przycisku Google', !(await js(`document.body.innerText.includes('(Google)')`)))
+check('bez klucza Gemini, z eksportem danych', await js(`!document.body.textContent.includes('Gemini') && document.body.textContent.includes('Eksportuj dane')`))
 await js(`document.querySelector('[role=switch]').click(); 1`); await sleep(2000)
 const [h, m] = shell(`date -d @$(( $(date +%s) + 120 )) +%H:%M`).trim().split(':')
 await js(`(() => { const i = document.querySelector('input[type=time]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, '${h}:${m}'); i.dispatchEvent(new Event('input', { bubbles: true })); i.scrollIntoView({ block: 'center' }) })()`)

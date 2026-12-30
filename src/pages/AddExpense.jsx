@@ -1,8 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import useStore from '../store/useStore.js'
 import { CATEGORIES, CURRENCIES } from '../utils/constants.js'
 import { localDateStr, dateInputToISO } from '../utils/dates.js'
+import { buildMemory, suggestCategory } from '../services/merchants.js'
 import { scanReceipt } from '../services/ocr.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import styles from './AddExpense.module.css'
@@ -19,7 +20,7 @@ export default function AddExpense() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const t = useTranslation()
-  const { addExpense, customCategories, settings } = useStore()
+  const { addExpense, customCategories, settings, expenses, merchantCache } = useStore()
   const currencyCode = settings?.currency || 'PLN'
   const currencySymbol = CURRENCIES.find((c) => c.code === currencyCode)?.symbol || 'zł'
   const fileRef = useRef(null)
@@ -29,6 +30,7 @@ export default function AddExpense() {
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('food')
+  const [categoryChosen, setCategoryChosen] = useState(false) // wybrana ręcznie
   const [date, setDate] = useState(localDateStr())
   const [scanning, setScanning] = useState(false)
   const [scanProgress, setScanProgress] = useState(0)
@@ -42,6 +44,22 @@ export default function AddExpense() {
     }
   }, [])
 
+
+  // Podpowiada kategorię z historii i nazwy sklepu, dopóki użytkownik sam jej nie wybierze
+  const memory = useMemo(
+    () => buildMemory(expenses, new Set([...CATEGORIES, ...(customCategories || [])].map((c) => c.id)), merchantCache),
+    [expenses, customCategories, merchantCache]
+  )
+  const changeDescription = (text) => {
+    setDescription(text)
+    if (categoryChosen) return
+    const suggested = suggestCategory(text, memory)
+    if (suggested) setCategory(suggested)
+  }
+  const chooseCategory = (id) => {
+    setCategory(id)
+    setCategoryChosen(true)
+  }
 
   const handleBack = () => {
     if (view === 'form') { setView('picker'); setError(''); setScanResult(null) }
@@ -57,6 +75,7 @@ export default function AddExpense() {
       amount: Number(amount),
       description: description.trim() || allCategories.find((c) => c.id === category)?.label || 'Wydatek',
       category,
+      ...(categoryChosen && { categoryChosenAt: Date.now() }),
       date: dateInputToISO(date || localDateStr()),
     })
     navigate(-1)
@@ -85,7 +104,8 @@ export default function AddExpense() {
         setScanResult(result)
         if (result.total > 0) setAmount(String(result.total))
         if (result.store) setDescription(result.store)
-        if (result.category) setCategory(result.category)
+        const suggested = suggestCategory(result.store, memory) || result.category
+        if (suggested) setCategory(suggested)
         if (result.date) setDate(result.date)
       } else {
         setError(t.addExpense.errorScan)
@@ -171,7 +191,7 @@ export default function AddExpense() {
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
-            Wszystkie dane przetwarzane lokalnie — nic nie opuszcza urządzenia
+            Zdjęcia paragonów i pliki z banku są odczytywane na Twoim urządzeniu
           </div>
         </div>
       )}
@@ -223,7 +243,7 @@ export default function AddExpense() {
                 type="text"
                 placeholder={t.addExpense.descPlaceholder}
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={(e) => changeDescription(e.target.value)}
               />
             </div>
 
@@ -245,7 +265,7 @@ export default function AddExpense() {
                     key={cat.id}
                     className={`${styles.catBtn} ${category === cat.id ? styles.catBtnActive : ''}`}
                     style={category === cat.id ? { borderColor: cat.color, background: cat.color + '22' } : {}}
-                    onClick={() => setCategory(cat.id)}
+                    onClick={() => chooseCategory(cat.id)}
                   >
                     <span>{cat.icon}</span>
                     <span>{cat.label}</span>

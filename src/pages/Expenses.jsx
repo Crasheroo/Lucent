@@ -5,6 +5,7 @@ import { CATEGORIES, formatDate } from '../utils/constants.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
 import { localDateStr, dateInputToISO } from '../utils/dates.js'
+import { sameMerchant } from '../services/merchants.js'
 import { getPayPeriod } from '../utils/payPeriod.js'
 import UndoToast from '../components/UndoToast.jsx'
 import styles from './Expenses.module.css'
@@ -13,7 +14,7 @@ export default function Expenses() {
   const navigate = useNavigate()
   const t = useTranslation()
   const formatAmount = useFormatCurrency()
-  const { expenses, addExpense, deleteExpense, editExpense, customCategories, profile } = useStore()
+  const { expenses, setCategoryForMany, addExpense, deleteExpense, editExpense, customCategories, profile } = useStore()
   const allCategories = [...CATEGORIES, ...customCategories]
   const getCat = (id) => allCategories.find((c) => c.id === id) || CATEGORIES[CATEGORIES.length - 1]
   const [search, setSearch] = useState('')
@@ -26,6 +27,7 @@ export default function Expenses() {
   const [editDate, setEditDate] = useState('')
   const [filterMonth, setFilterMonth] = useState('current')
   const [pendingDelete, setPendingDelete] = useState(null)
+  const [similar, setSimilar] = useState(null) // { category, ids }
   const now = new Date()
   const payPeriod = getPayPeriod(now, profile?.salaryDay ?? 1)
 
@@ -40,12 +42,19 @@ export default function Expenses() {
 
   const saveEdit = () => {
     if (!editAmount || isNaN(Number(editAmount)) || Number(editAmount) <= 0) return
+    const categoryChanged = editCategory !== editingExpense.category
     editExpense(editingExpense.id, {
       amount: Number(editAmount),
       description: editDesc.trim() || getCat(editCategory)?.label || 'Wydatek',
       category: editCategory,
       date: editDate ? dateInputToISO(editDate) : editingExpense.date,
+      // Wybór ręczny: aplikacja zapamięta go dla tego sklepu
+      ...(categoryChanged && { categoryChosenAt: Date.now() }),
     })
+    if (categoryChanged) {
+      const others = sameMerchant(expenses, { ...editingExpense, description: editDesc.trim() }, editCategory)
+      setSimilar(others.length ? { category: editCategory, ids: others.map((e) => e.id) } : null)
+    }
     setEditingExpense(null)
   }
 
@@ -58,6 +67,12 @@ export default function Expenses() {
     if (pendingDelete) deleteExpense(pendingDelete.id)
     setPendingDelete(null)
   }, [pendingDelete, deleteExpense])
+
+  const dismissSimilar = useCallback(() => setSimilar(null), [])
+  const applySimilar = () => {
+    setCategoryForMany(similar.ids, similar.category)
+    setSimilar(null)
+  }
 
   const cancelDelete = useCallback(() => {
     setPendingDelete(null)
@@ -245,7 +260,7 @@ export default function Expenses() {
 
       {/* Edit modal */}
       {editingExpense && (
-        <div className={styles.editOverlay} onClick={() => setEditingExpense(null)}>
+        <div className={styles.editOverlay} data-back-closes onClick={() => setEditingExpense(null)}>
           <div className={styles.editSheet} onClick={(e) => e.stopPropagation()}>
             <p className={styles.editSheetTitle}>{t.expenses.editTitle}</p>
 
@@ -304,6 +319,17 @@ export default function Expenses() {
             </div>
           </div>
         </div>
+      )}
+
+      {similar && !pendingDelete && (
+        <UndoToast
+          key={similar.ids[0] + similar.category}
+          message={`Z tego sklepu jeszcze: ${similar.ids.length}`}
+          actionLabel="Zmień wszystkie"
+          onUndo={applySimilar}
+          onDismiss={dismissSimilar}
+          duration={8000}
+        />
       )}
 
       {pendingDelete && (
