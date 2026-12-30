@@ -650,7 +650,7 @@ export default function Settings() {
           <div className={styles.group}>
             <div className={styles.row}>
               <div className={styles.rowLeft}>
-                <p className={styles.rowTitle}>Dzienny przypomnik</p>
+                <p className={styles.rowTitle}>Codzienne przypomnienie</p>
                 <p className={styles.rowSub}>
                   {dailyReminder ? `Codziennie o ${reminderTime}` : 'Wyłączone'}
                 </p>
@@ -680,7 +680,7 @@ export default function Settings() {
             )}
           </div>
           <p className={styles.sectionNote}>
-            Subtelne przypomnienie, żeby zapisać wydatki z dnia.
+            Przypomina o zapisaniu wydatków. Może przyjść kilka minut później.
           </p>
         </div>
       )}

@@ -64,6 +64,9 @@ const clickText = (text) => js(`(() => { const b = [...document.querySelectorAll
 const back = async () => { shell('input keyevent 4'); await sleep(1500) }
 
 // ── Test ──
+// Na wolnym emulatorze systemowe okna „nie odpowiada” zasłaniają aplikację i przejmują „wstecz”
+shell('settings put global hide_error_dialogs 1')
+shell('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true')
 adb('install', '-r', APK)
 shell(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`)
 shell(`am start -W -n ${PKG}/com.lucent.finance.MainActivity`)
