@@ -82,7 +82,7 @@ check('ekran główny', await waitFor(`location.pathname === '/' && document.bod
 await sleep(1000)
 screenshot('2-glowny')
 
-const bar = await js(`(() => { const r = [...document.querySelectorAll('nav')].at(-1).getBoundingClientRect(); const h = document.querySelector('h1').getBoundingClientRect(); return { navBottom: r.bottom, view: innerHeight, titleTop: h.top, safeTop: getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-top') } })()`)
+const bar = await js(`({ navBottom: [...document.querySelectorAll('nav')].at(-1).getBoundingClientRect().bottom, view: innerHeight })`)
 check('pasek menu mieści się na ekranie', bar.navBottom <= bar.view + 1, JSON.stringify(bar))
 
 await clickText('Więcej'); await sleep(1200); screenshot('3-wiecej')
