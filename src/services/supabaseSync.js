@@ -100,26 +100,33 @@ async function downloadUserData(uid) {
 
   if (error) throw error
   if (!data) return null
-  return Object.fromEntries(Object.entries(COLUMNS).map(([key, column]) => [key, data[column]]))
+  return {
+    raw: Object.fromEntries(Object.entries(COLUMNS).map(([key, column]) => [key, data[column]])),
+    version: data.updated_at,
+  }
 }
 
 async function upsertUserData(uid, data, keys) {
   const row = { id: uid }
   for (const key of keys) if (data[key] !== undefined) row[COLUMNS[key]] = data[key]
-  const { error } = await supabase.from('user_data').upsert(row, { onConflict: 'id' })
-  return error
+  const { data: saved, error } = await supabase
+    .from('user_data')
+    .upsert(row, { onConflict: 'id' })
+    .select('updated_at')
+    .single()
+  return { version: saved?.updated_at, error }
 }
 
 async function uploadUserData(uid, data) {
   const keys = Object.keys(COLUMNS)
-  const error = await upsertUserData(uid, data, keys)
-  if (!error) return keys
+  const { version, error } = await upsertUserData(uid, data, keys)
+  if (!error) return { keys, version }
   // PGRST204 = brak kolumny. Bez migracji 002 wysyłamy resztę danych.
   if (error.code !== 'PGRST204') throw error
   const oldKeys = keys.filter((k) => !NEW_COLUMNS.includes(k))
   const retry = await upsertUserData(uid, data, oldKeys)
-  if (retry) throw retry
-  return oldKeys
+  if (retry.error) throw retry.error
+  return { keys: oldKeys, version: retry.version }
 }
 
 // ── Synchronizacja: pobierz, połącz, wyślij ───────────────────────────
@@ -131,8 +138,46 @@ export function syncNow(uid) {
   return run
 }
 
+// Szybka ścieżka: jeśli chmura nie zmieniła się od ostatniej synchronizacji, wysyła tylko
+// zmienione kolumny i niczego nie pobiera. Zwraca false, gdy potrzebna jest pełna synchronizacja.
+async function trySyncWithoutDownload(uid) {
+  const { syncOwner, syncBase, syncVersion, ...state } = useStore.getState()
+  if (syncOwner !== uid || !syncBase || !syncVersion) return false
+
+  const data = extractSyncData(state)
+  const localBase = makeBase(data)
+  const keys = Object.keys(COLUMNS).filter((k) => !sameData(localBase[k], syncBase[k]))
+
+  if (!keys.length) {
+    const { data: row, error } = await supabase
+      .from('user_data').select('updated_at').eq('id', uid).maybeSingle()
+    if (error) throw error
+    return row?.updated_at === syncVersion
+  }
+
+  // Warunek na updated_at: zapis się nie uda, jeśli inne urządzenie było szybsze
+  const patch = Object.fromEntries(keys.map((k) => [COLUMNS[k], data[k]]))
+  const { data: saved, error } = await supabase
+    .from('user_data').update(patch).eq('id', uid).eq('updated_at', syncVersion).select('updated_at')
+  if (error) {
+    if (error.code === 'PGRST204') return false
+    throw error
+  }
+  if (!saved?.length) return false
+
+  const current = useStore.getState()
+  if (current.user?.uid === uid && current.syncOwner === uid) {
+    const uploaded = Object.fromEntries(keys.map((k) => [k, localBase[k]]))
+    useStore.setState({ syncBase: { ...syncBase, ...uploaded }, syncVersion: saved[0].updated_at })
+  }
+  return true
+}
+
 async function runSync(uid) {
-  const raw = await downloadUserData(uid)
+  if (await trySyncWithoutDownload(uid)) return
+
+  const cloud = await downloadUserData(uid)
+  const raw = cloud?.raw
 
   // W trakcie pobierania użytkownik mógł się wylogować albo zmienić konto
   const state = useStore.getState()
@@ -151,12 +196,12 @@ async function runSync(uid) {
   }
 
   const changed = !raw || Object.keys(COLUMNS).some((k) => raw[k] !== undefined && !sameData(next[k], raw[k]))
-  const inCloud = changed
+  const { keys: inCloud, version } = changed
     ? await uploadUserData(uid, next)
-    : Object.keys(COLUMNS).filter((k) => raw[k] !== undefined)
+    : { keys: Object.keys(COLUMNS).filter((k) => raw[k] !== undefined), version: cloud.version }
 
   if (useStore.getState().user?.uid === uid) {
-    useStore.setState({ syncOwner: uid, syncBase: makeBase(only(next, inCloud)) })
+    useStore.setState({ syncOwner: uid, syncBase: makeBase(only(next, inCloud)), syncVersion: version })
   }
 }
 

@@ -26,6 +26,7 @@
     click('Ustawienia'); await sleep(1000)
     check('ustawienia bez Google i bez wyboru języka', location.pathname === '/settings' && !document.body.innerText.includes('(Google)') && !document.body.innerText.includes('Język'))
     check('eksport danych', document.body.innerText.includes('Eksportuj dane'))
+    check('bez klucza Gemini w wersji do sklepu', !document.body.textContent.includes('Gemini'))
     await shot('4-ustawienia')
     document.querySelector('[aria-label="Dodaj wydatek"]').click(); await sleep(800); await shot('5-dodaj')
     click('Wpisz ręcznie'); await sleep(500); document.querySelector('[data-back-closes]').click(); await sleep(500)

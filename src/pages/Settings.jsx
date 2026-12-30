@@ -1051,8 +1051,8 @@ export default function Settings() {
         </p>
       </div>
 
-      {/* Dane */}
-      <div className={styles.section}>
+      {/* Własny klucz Gemini: tylko w wersji web, aplikacje w sklepach nie mają AI */}
+      {!isNative() && <div className={styles.section}>
         <p className={styles.sectionLabel}>AI — automatyczna kategoryzacja</p>
         <div className={styles.group}>
           <div className={styles.aiKeyRow}>
@@ -1087,7 +1087,10 @@ export default function Settings() {
           Darmowy klucz: <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-blue)' }}>aistudio.google.com</a> → Get API Key.{' '}
           Zapisując klucz, zgadzasz się na wysyłanie opisów transakcji bez kategorii do Google Gemini. Klucz zostaje tylko na tym urządzeniu. Usuń go, żeby cofnąć zgodę.
         </p>
+      </div>}
 
+      {/* Dane */}
+      <div className={styles.section}>
         <p className={styles.sectionLabel}>Dane</p>
         <div className={styles.group}>
           <button className={styles.dataBtn} style={{ color: 'var(--accent-blue)' }} onClick={handleExport}>Eksportuj dane</button>

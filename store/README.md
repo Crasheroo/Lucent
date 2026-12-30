@@ -27,7 +27,7 @@ Adresy do formularzy (działają po scaleniu do `main`):
 | Zbieranie danych | Tak, tylko po założeniu konta |
 | Typy danych | Adres e-mail, imię, identyfikator użytkownika, inne informacje finansowe |
 | Cel | Działanie aplikacji, zarządzanie kontem |
-| Udostępnianie innym firmom | Zaznacz „inne informacje finansowe”, opcjonalnie: opisy transakcji do Google Gemini, tylko z własnym kluczem i za zgodą |
+| Udostępnianie innym firmom | Nie. AI jest tylko w wersji web, a Supabase to dostawca przetwarzający dane w Twoim imieniu |
 | Szyfrowanie w trakcie przesyłania | Tak |
 | Użytkownik może usunąć dane | Tak, adres strony usuwania konta powyżej |
 
@@ -56,4 +56,4 @@ Adresy do formularzy (działają po scaleniu do `main`):
 | Status trader (DSA) | Zdecyduj sam. Przy działalności gospodarczej Apple pokazuje adres, telefon i e-mail |
 
 ### Notatka dla recenzenta (wklej do Review Notes)
-> Lucent is a personal budget tracker in Polish. It works fully without an account; signing in is optional and only syncs data between devices. Native features: on-device receipt scanning (camera, works offline), daily local reminders, sharing a data export. To delete an account: Więcej → Ustawienia → Usuń konto. AI categorisation is off by default and works only if the user adds their own Google Gemini key and agrees to it. The app does not connect to banks or process payments.
+> Lucent is a personal budget tracker in Polish. It works fully without an account; signing in is optional and only syncs data between devices. Native features: on-device receipt scanning (camera, works offline), daily local reminders, sharing a data export. To delete an account: Więcej → Ustawienia → Usuń konto. Categories are suggested on the device; the app contains no AI service. The app does not connect to banks or process payments.

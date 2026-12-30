@@ -24,6 +24,7 @@ SZYBKIE DODAWANIE
 • Wpisz wydatek w kilka sekund
 • Zrób zdjęcie paragonu: aplikacja odczyta kwotę, sklep i datę na Twoim telefonie, także offline
 • Zaimportuj plik CSV z wyciągiem, na przykład z mBanku, PKO BP lub ING
+• Aplikacja zapamiętuje Twoje kategorie: poprawiasz sklep raz
 
 PLANOWANIE
 • Limity miesięczne dla każdej kategorii

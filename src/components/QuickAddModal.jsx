@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import useStore from '../store/useStore.js'
+import { buildMemory, suggestCategory } from '../services/merchants.js'
 import { CATEGORIES, CURRENCIES } from '../utils/constants.js'
 import styles from './QuickAddModal.module.css'
 
@@ -15,7 +16,7 @@ function ChevronRight() {
 
 export default function QuickAddModal({ onClose }) {
   const navigate = useNavigate()
-  const { addExpense, customCategories, settings } = useStore()
+  const { addExpense, customCategories, settings, expenses, merchantCache } = useStore()
   const currencyCode = settings?.currency || 'PLN'
   const currencySymbol = CURRENCIES.find((c) => c.code === currencyCode)?.symbol || 'zł'
   const allCategories = [...CATEGORIES, ...(customCategories || [])]
@@ -24,6 +25,7 @@ export default function QuickAddModal({ onClose }) {
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('food')
+  const [categoryChosen, setCategoryChosen] = useState(false) // wybrana ręcznie
   const [error, setError] = useState('')
   const amountRef = useRef(null)
 
@@ -39,6 +41,27 @@ export default function QuickAddModal({ onClose }) {
     }
   }, [view])
 
+  // Podpowiada kategorię z historii i nazwy sklepu, dopóki użytkownik sam jej nie wybierze
+  const memory = useMemo(
+    () => buildMemory(expenses, new Set([...CATEGORIES, ...(customCategories || [])].map((c) => c.id)), merchantCache),
+    [expenses, customCategories, merchantCache]
+  )
+  const changeDescription = (text) => {
+    setDescription(text)
+    if (categoryChosen) return
+    const suggested = suggestCategory(text, memory)
+    if (suggested) setCategory(suggested)
+  }
+  const chooseCategory = (id) => {
+    setCategory(id)
+    setCategoryChosen(true)
+  }
+
+  // Podpowiedziana kategoria może być poza widocznym fragmentem listy
+  useEffect(() => {
+    document.querySelector(`[data-category="${category}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+  }, [category, view])
+
   const handleSave = () => {
     const val = Number(amount)
     if (!amount || isNaN(val) || val <= 0) { setError('Podaj kwotę'); return }
@@ -46,6 +69,7 @@ export default function QuickAddModal({ onClose }) {
       amount: val,
       description: description.trim() || allCategories.find((c) => c.id === category)?.label || 'Wydatek',
       category,
+      ...(categoryChosen && { categoryChosenAt: Date.now() }),
       date: new Date().toISOString(),
     })
     onClose()
@@ -140,7 +164,8 @@ export default function QuickAddModal({ onClose }) {
                   key={cat.id}
                   className={`${styles.catBtn} ${category === cat.id ? styles.catBtnActive : ''}`}
                   style={category === cat.id ? { borderColor: cat.color, background: cat.color + '22' } : {}}
-                  onClick={() => setCategory(cat.id)}
+                  data-category={cat.id}
+                  onClick={() => chooseCategory(cat.id)}
                 >
                   <span className={styles.catIcon}>{cat.icon}</span>
                   <span className={styles.catLabel}>{cat.label}</span>
@@ -153,7 +178,7 @@ export default function QuickAddModal({ onClose }) {
               type="text"
               placeholder="Opis (opcjonalnie)"
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => changeDescription(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSave()}
             />
 

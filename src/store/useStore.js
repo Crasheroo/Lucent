@@ -29,6 +29,11 @@ const useStore = create(
         set((s) => ({
           expenses: s.expenses.map((e) => (e.id === id ? { ...e, ...data } : e)),
         })),
+      setCategoryForMany: (ids, category) =>
+        set((s) => {
+          const chosen = new Set(ids)
+          return { expenses: s.expenses.map((e) => (chosen.has(e.id) ? { ...e, category } : e)) }
+        }),
       deleteExpense: (id) =>
         set((s) => ({ expenses: s.expenses.filter((e) => e.id !== id) })),
       clearExpenses: () => set({ expenses: [] }),
@@ -89,6 +94,7 @@ const useStore = create(
       recoveryMode: false,
       syncOwner: null, // konto, z którym ostatnio zsynchronizowano te dane
       syncBase: null,  // odcisk danych z ostatniej udanej synchronizacji
+      syncVersion: null, // updated_at wiersza w chmurze z tej synchronizacji
       setUser: (user) => set({ user }),
       setSyncing: (syncing) => set({ syncing }),
       setRecoveryMode: (v) => set({ recoveryMode: v }),
@@ -207,6 +213,7 @@ const useStore = create(
         settings: { ...s.settings, geminiApiKey: '' },
         syncOwner: null,
         syncBase: null,
+        syncVersion: null,
         profile: { name: '', salary: 0, currency: 'PLN', setupDone: false, salaryDay: 1, hourlyRate: 0 },
         expenses: [],
         incomes: [],
