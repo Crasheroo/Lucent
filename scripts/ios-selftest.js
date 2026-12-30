@@ -30,13 +30,13 @@
     document.querySelector('[aria-label="Dodaj wydatek"]').click(); await sleep(800); await shot('5-dodaj')
     click('Wpisz ręcznie'); await sleep(500); document.querySelector('[data-back-closes]').click(); await sleep(500)
     history.pushState({ idx: 99 }, '', '/add-expense'); dispatchEvent(new PopStateEvent('popstate', { state: { idx: 99 } }))
-    await until(() => document.querySelector('input[type=file]'), 8000)
+    check('ekran skanera', await until(() => document.querySelector('input[capture]'), 8000), location.pathname)
     const c = document.createElement('canvas'); c.width = 720; c.height = 620
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 720, 620); g.fillStyle = '#000'; g.font = '30px Menlo'
     ;['BIEDRONKA 1234', 'ul. Piotrkowska 10', '2026-12-28   nr 4567', 'PARAGON FISKALNY', 'Mleko 2%          3,99', 'Maslo extra      14,48', 'SUMA PLN         18,47'].forEach((l, i) => g.fillText(l, 30, 70 + i * 75))
     const blob = await new Promise((r) => c.toBlob(r, 'image/png'))
     const dt = new DataTransfer(); dt.items.add(new File([blob], 'p.png', { type: 'image/png' }))
-    const input = document.querySelector('input[type=file]'); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }))
+    const input = document.querySelector('input[capture]'); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }))
     await until(() => /✅|Błąd skanowania/.test(document.body.innerText), 90000)
     const amount = document.querySelector('input[inputmode=decimal]')?.value
     check('skan paragonu', amount === '18.47', `${amount} ${(document.body.innerText.match(/Błąd skanowania[^\n]*/) || [''])[0]}`)
