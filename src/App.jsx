@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import useStore from './store/useStore.js'
 import { supabase, isSupabaseConfigured } from './services/supabase.js'
-import { downloadUserData, uploadUserData, extractSyncData, validateCloudData } from './services/supabaseSync.js'
+import { syncNow } from './services/supabaseSync.js'
+import { SYNC_KEYS } from './services/syncMerge.js'
 import Layout from './components/layout/Layout.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 
@@ -60,87 +61,73 @@ export default function App() {
   useEffect(() => {
     if (!isSupabaseConfigured) return
 
-    const handleSession = async (session) => {
-      if (!session?.user) {
-        clearTimeout(syncTimerRef.current)
-        // Only wipe data on explicit logout — not when simply not logged in
-        if (useStore.getState().user) {
-          useStore.getState().resetStore()
-        }
-        return
-      }
+    let retryTimer = null
 
-      const su = session.user
-      const userData = {
-        uid:         su.id,
-        email:       su.email,
-        displayName: su.user_metadata?.full_name || su.user_metadata?.name || su.email?.split('@')[0],
-        photoURL:    su.user_metadata?.avatar_url || su.user_metadata?.picture,
-      }
-
-      const prevUser = useStore.getState().user
-      if (prevUser && prevUser.uid !== su.id) {
-        useStore.getState().resetStore()
-      }
-
-      setUser(userData)
+    const runSync = async (attempt = 0) => {
+      const uid = useStore.getState().user?.uid
+      if (!uid) return
+      clearTimeout(retryTimer)
       setSyncing(true)
-      setSyncError(false)
-
       try {
-        const cloudData = await downloadUserData(su.id)
-        if (cloudData) {
-          const safe = validateCloudData(cloudData)
-          useStore.setState(safe)
-          setUser(userData)
-        } else {
-          const state = useStore.getState()
-          await uploadUserData(su.id, extractSyncData(state))
-        }
+        await syncNow(uid)
+        setSyncError(false)
       } catch (e) {
         if (import.meta.env.DEV) console.error('Sync error:', e)
-        setSyncError(true)
+        if (attempt < 3) retryTimer = setTimeout(() => runSync(attempt + 1), 2000 * 2 ** attempt)
+        else setSyncError(true)
       }
       setSyncing(false)
     }
 
-    // Check existing session on mount
-    supabase.auth.getSession()
-      .then(({ data: { session } }) => handleSession(session))
-      .catch(() => setSyncing(false))
-
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY') useStore.getState().setRecoveryMode(true)
-      handleSession(session)
-    })
-
-    const uploadWithRetry = async (uid, data, attempt = 0) => {
-      try {
-        await uploadUserData(uid, data)
+    const handleSession = (session) => {
+      // Brak sesji nie kasuje danych: robi to tylko świadome wylogowanie w Ustawieniach
+      if (!session?.user) {
+        clearTimeout(syncTimerRef.current)
+        clearTimeout(retryTimer)
+        if (useStore.getState().user) setUser(null)
         setSyncError(false)
-      } catch {
-        if (attempt < 3) {
-          setTimeout(() => uploadWithRetry(uid, data, attempt + 1), 2000 * 2 ** attempt)
-        } else {
-          setSyncError(true)
-        }
+        return
       }
+
+      const su = session.user
+      const { syncOwner, user: prevUser } = useStore.getState()
+      const previousUid = syncOwner || prevUser?.uid
+      if (previousUid && previousUid !== su.id) useStore.getState().resetStore()
+
+      setUser({
+        uid:         su.id,
+        email:       su.email,
+        displayName: su.user_metadata?.full_name || su.user_metadata?.name || su.email?.split('@')[0],
+        photoURL:    su.user_metadata?.avatar_url || su.user_metadata?.picture,
+      })
+      runSync()
     }
 
-    // Push local changes to cloud (debounced 5s)
-    const unsubStore = useStore.subscribe((state) => {
-      if (!state.user) return
-      clearTimeout(syncTimerRef.current)
-      syncTimerRef.current = setTimeout(() => {
-        uploadWithRetry(state.user.uid, extractSyncData(state))
-      }, 5000)
+    // Zgłasza też INITIAL_SESSION, więc osobne getSession() nie jest potrzebne.
+    // setTimeout: wywołania supabase wprost w tym callbacku mogą się zakleszczyć.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') useStore.getState().setRecoveryMode(true)
+      if (event === 'TOKEN_REFRESHED') return
+      setTimeout(() => handleSession(session), 0)
     })
+
+    // Zmiany w danych trafiają do chmury po 5 s spokoju
+    const unsubStore = useStore.subscribe((state, prev) => {
+      if (!state.user || !prev.user) return
+      if (!SYNC_KEYS.some((key) => state[key] !== prev[key])) return
+      clearTimeout(syncTimerRef.current)
+      syncTimerRef.current = setTimeout(() => runSync(), 5000)
+    })
+
+    const onOnline = () => runSync()
+    window.addEventListener('online', onOnline)
 
     return () => {
       subscription.unsubscribe()
       unsubStore()
       clearTimeout(syncTimerRef.current)
+      clearTimeout(retryTimer)
+      window.removeEventListener('online', onOnline)
     }
   }, [])
 

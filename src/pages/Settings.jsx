@@ -5,6 +5,7 @@ import { CATEGORIES, CURRENCIES } from '../utils/constants.js'
 import { version } from '../../package.json'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
 import { supabase, isSupabaseConfigured } from '../services/supabase.js'
+import { syncNow, hasUnsyncedChanges } from '../services/supabaseSync.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import { isNative, requestNotificationPermission, scheduleDailyReminder, cancelDailyReminder } from '../services/notifications.js'
 import styles from './Settings.module.css'
@@ -303,9 +304,27 @@ export default function Settings() {
     setRecoveryLoading(false)
   }
 
-  const handleSignOut = async () => {
-    if (supabase) await supabase.auth.signOut()
+  const [signingOut, setSigningOut] = useState(false)
+  const [confirmSignOut, setConfirmSignOut] = useState(false)
+
+  // Najpierw wysyła zmiany do chmury, dopiero potem czyści telefon
+  const handleSignOut = async (force = false) => {
+    if (!force) {
+      setSigningOut(true)
+      try { await syncNow(user.uid) } catch { /* sprawdzane niżej */ }
+      setSigningOut(false)
+      if (hasUnsyncedChanges()) { setConfirmSignOut(true); return }
+    }
+    // scope: 'local' działa także bez internetu
+    if (supabase) await supabase.auth.signOut({ scope: 'local' })
+    setConfirmSignOut(false)
     resetStore()
+  }
+
+  const handleResetAll = async () => {
+    if (user && supabase) await supabase.auth.signOut({ scope: 'local' })
+    resetStore()
+    setConfirmClear(null)
   }
 
   return (
@@ -390,9 +409,19 @@ export default function Settings() {
                 </p>
               )}
               <div className={styles.rowSeparator} />
-              <button className={styles.signOutBtn} onClick={handleSignOut}>
-                {t.settings.signOut}
-              </button>
+              {confirmSignOut ? (
+                <div className={styles.confirmBox}>
+                  <p className={styles.confirmText}>{t.settings.signOutUnsynced}</p>
+                  <div className={styles.confirmActions}>
+                    <button className={styles.confirmYes} onClick={() => handleSignOut(true)}>{t.settings.signOutAnyway}</button>
+                    <button className={styles.confirmNo} onClick={() => setConfirmSignOut(false)}>{t.common.cancel}</button>
+                  </div>
+                </div>
+              ) : (
+                <button className={styles.signOutBtn} onClick={() => handleSignOut()} disabled={signingOut}>
+                  {signingOut ? t.common.loading : t.settings.signOut}
+                </button>
+              )}
             </>
           ) : (
             <>
@@ -1012,7 +1041,7 @@ export default function Settings() {
         <div className={styles.group}>
           {confirmClear === 'expenses' ? (
             <div className={styles.confirmBox}>
-              <p className={styles.confirmText}>Usunąć wszystkie wydatki? Tej operacji nie można cofnąć.</p>
+              <p className={styles.confirmText}>Usunąć wszystkie wydatki{user ? ' z tego urządzenia i z chmury' : ''}? Tej operacji nie można cofnąć.</p>
               <div className={styles.confirmActions}>
                 <button className={styles.confirmYes} onClick={() => { clearExpenses(); setConfirmClear(null) }}>Usuń wydatki</button>
                 <button className={styles.confirmNo} onClick={() => setConfirmClear(null)}>Anuluj</button>
@@ -1027,9 +1056,9 @@ export default function Settings() {
           <div className={styles.rowSeparator} />
           {confirmClear === 'all' ? (
             <div className={styles.confirmBox}>
-              <p className={styles.confirmText}>Zresetować całą aplikację? Wszystkie dane zostaną usunięte.</p>
+              <p className={styles.confirmText}>{user ? 'Wylogować i usunąć dane z tego urządzenia? Dane w chmurze zostaną.' : 'Zresetować całą aplikację? Wszystkie dane zostaną usunięte.'}</p>
               <div className={styles.confirmActions}>
-                <button className={styles.confirmYes} onClick={() => { resetStore(); setConfirmClear(null) }}>Resetuj wszystko</button>
+                <button className={styles.confirmYes} onClick={handleResetAll}>Resetuj wszystko</button>
                 <button className={styles.confirmNo} onClick={() => setConfirmClear(null)}>Anuluj</button>
               </div>
             </div>
@@ -1040,7 +1069,11 @@ export default function Settings() {
             </button>
           )}
         </div>
-        <p className={styles.sectionNote}>Usuwa dane tylko z tego urządzenia. Konto w chmurze pozostaje bez zmian.</p>
+        <p className={styles.sectionNote}>
+          {user
+            ? 'Wyczyszczenie wydatków usuwa je też z chmury. Reset wylogowuje i czyści tylko to urządzenie.'
+            : 'Dane są zapisane tylko na tym urządzeniu.'}
+        </p>
       </div>
 
       {/* Prawne */}

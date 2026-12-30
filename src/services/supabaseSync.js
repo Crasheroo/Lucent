@@ -1,4 +1,6 @@
 import { supabase } from './supabase.js'
+import useStore from '../store/useStore.js'
+import { SYNC_KEYS, makeBase, mergeSyncData, sameData } from './syncMerge.js'
 
 // ── Validation (same rules as the Firebase sync) ─────────────────────
 const isValidId   = (v) => typeof v === 'string' && v.length > 0
@@ -32,6 +34,13 @@ function filterCustomCategories(arr) {
   )
 }
 
+function filterWorkEntries(arr) {
+  if (!Array.isArray(arr)) return []
+  return arr.filter(w =>
+    w && typeof w === 'object' && isValidId(w.id) && isValidDate(w.date) && isValidNum(Number(w.hours))
+  )
+}
+
 export function validateCloudData(raw) {
   if (!raw || typeof raw !== 'object') return {}
   const out = {
@@ -45,23 +54,44 @@ export function validateCloudData(raw) {
   }
   // Only include profile/settings if valid — avoids overwriting store defaults with undefined
   if (raw.profile && typeof raw.profile === 'object') out.profile = raw.profile
-  if (raw.settings && typeof raw.settings === 'object') out.settings = raw.settings
+  if (raw.settings && typeof raw.settings === 'object') out.settings = withoutSecrets(raw.settings)
+  // Starsza baza nie ma tych kolumn: wtedy zostają dane lokalne
+  if (raw.workEntries !== undefined) out.workEntries = filterWorkEntries(raw.workEntries)
+  if (raw.taxProfile && typeof raw.taxProfile === 'object') out.taxProfile = raw.taxProfile
   return out
 }
 
-// ── Keys excluded from cloud sync ────────────────────────────────────
-const SKIP = new Set(['user', 'syncing'])
+// ── Dane, które trafiają do chmury ───────────────────────────────────
+// Klucz API zostaje wyłącznie na urządzeniu
+function withoutSecrets(settings = {}) {
+  const { geminiApiKey, ...rest } = settings
+  return rest
+}
 
 export function extractSyncData(state) {
   const out = {}
-  for (const [k, v] of Object.entries(state)) {
-    if (!SKIP.has(k) && typeof v !== 'function') out[k] = v
-  }
+  for (const key of SYNC_KEYS) out[key] = state[key]
+  out.settings = withoutSecrets(state.settings)
   return out
 }
 
 // ── Cloud I/O ─────────────────────────────────────────────────────────
-export async function downloadUserData(uid) {
+const COLUMNS = {
+  profile:          'profile',
+  expenses:         'expenses',
+  incomes:          'incomes',
+  recurring:        'recurring',
+  goals:            'goals',
+  monthlySalaries:  'monthly_salaries',
+  categoryBudgets:  'category_budgets',
+  customCategories: 'custom_categories',
+  settings:         'settings',
+  workEntries:      'work_entries',
+  taxProfile:       'tax_profile',
+}
+const NEW_COLUMNS = ['workEntries', 'taxProfile'] // migracja 002
+
+async function downloadUserData(uid) {
   const { data, error } = await supabase
     .from('user_data')
     .select('*')
@@ -70,36 +100,73 @@ export async function downloadUserData(uid) {
 
   if (error) throw error
   if (!data) return null
+  return Object.fromEntries(Object.entries(COLUMNS).map(([key, column]) => [key, data[column]]))
+}
 
-  // Map snake_case columns back to camelCase store keys
-  return {
-    profile:          data.profile,
-    expenses:         data.expenses,
-    incomes:          data.incomes,
-    recurring:        data.recurring,
-    goals:            data.goals,
-    monthlySalaries:  data.monthly_salaries,
-    categoryBudgets:  data.category_budgets,
-    customCategories: data.custom_categories,
-    settings:         data.settings,
+async function upsertUserData(uid, data, keys) {
+  const row = { id: uid }
+  for (const key of keys) if (data[key] !== undefined) row[COLUMNS[key]] = data[key]
+  const { error } = await supabase.from('user_data').upsert(row, { onConflict: 'id' })
+  return error
+}
+
+async function uploadUserData(uid, data) {
+  const keys = Object.keys(COLUMNS)
+  const error = await upsertUserData(uid, data, keys)
+  if (!error) return keys
+  // PGRST204 = brak kolumny. Bez migracji 002 wysyłamy resztę danych.
+  if (error.code !== 'PGRST204') throw error
+  const oldKeys = keys.filter((k) => !NEW_COLUMNS.includes(k))
+  const retry = await upsertUserData(uid, data, oldKeys)
+  if (retry) throw retry
+  return oldKeys
+}
+
+// ── Synchronizacja: pobierz, połącz, wyślij ───────────────────────────
+let queue = Promise.resolve()
+
+export function syncNow(uid) {
+  const run = queue.then(() => runSync(uid))
+  queue = run.catch(() => {})
+  return run
+}
+
+async function runSync(uid) {
+  const raw = await downloadUserData(uid)
+
+  // W trakcie pobierania użytkownik mógł się wylogować albo zmienić konto
+  const state = useStore.getState()
+  if (state.user?.uid !== uid) return
+
+  const base = state.syncOwner === uid ? state.syncBase : null
+  let next = extractSyncData(state)
+  if (raw) {
+    next = mergeSyncData(next, validateCloudData(raw), base)
+    const { geminiApiKey } = state.settings || {}
+    // Tylko to, co się różni: inaczej każda synchronizacja wywoływałaby następną
+    const current = extractSyncData(state)
+    const patch = Object.fromEntries(Object.entries(next).filter(([k, v]) => !sameData(v, current[k])))
+    if (patch.settings && geminiApiKey) patch.settings = { ...patch.settings, geminiApiKey }
+    useStore.setState({ ...patch, syncOwner: uid })
+  }
+
+  const changed = !raw || Object.keys(COLUMNS).some((k) => raw[k] !== undefined && !sameData(next[k], raw[k]))
+  const inCloud = changed
+    ? await uploadUserData(uid, next)
+    : Object.keys(COLUMNS).filter((k) => raw[k] !== undefined)
+
+  if (useStore.getState().user?.uid === uid) {
+    useStore.setState({ syncOwner: uid, syncBase: makeBase(only(next, inCloud)) })
   }
 }
 
-export async function uploadUserData(uid, state) {
-  const { error } = await supabase
-    .from('user_data')
-    .upsert({
-      id:               uid,
-      profile:          state.profile          ?? {},
-      expenses:         state.expenses         ?? [],
-      incomes:          state.incomes          ?? [],
-      recurring:        state.recurring        ?? [],
-      goals:            state.goals            ?? [],
-      monthly_salaries: state.monthlySalaries  ?? [],
-      category_budgets: state.categoryBudgets  ?? {},
-      custom_categories:state.customCategories ?? [],
-      settings:         state.settings         ?? {},
-    }, { onConflict: 'id' })
+const only = (data, keys) => Object.fromEntries(keys.map((k) => [k, data[k]]))
 
-  if (error) throw error
+// Czy na urządzeniu są zmiany, których nie ma jeszcze w chmurze
+export function hasUnsyncedChanges() {
+  const state = useStore.getState()
+  if (!state.syncBase) return true
+  const local = extractSyncData(state)
+  if (!state.syncBase.taxProfile && !local.taxProfile?.gross) delete local.taxProfile
+  return !sameData(makeBase(local), state.syncBase)
 }

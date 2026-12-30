@@ -80,8 +80,8 @@ export default function Import() {
       setStep('summary')
       setParsing(false)
 
-      // Use user's own key first, fall back to built-in key baked at build time
-      const apiKey = settings?.geminiApiKey?.trim() || import.meta.env.VITE_GEMINI_API_KEY?.trim()
+      // Tylko własny klucz użytkownika: klucz wbudowany w aplikację byłby publiczny
+      const apiKey = settings?.geminiApiKey?.trim()
       if (!apiKey) {
         setAiStatus('nokey')
         return
