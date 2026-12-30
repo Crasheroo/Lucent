@@ -92,6 +92,11 @@ screenshot('4-godziny')
 await back(); check('wstecz: Godziny pracy → Więcej', await path() === '/more', await path())
 await back(); check('wstecz: Więcej → Przegląd', await path() === '/', await path())
 
+// „Wstecz” zamyka najpierw otwarte okienko
+await js(`document.querySelector('[aria-label="Dodaj wydatek"]').click(); 1`); await sleep(1000)
+await back()
+check('wstecz zamyka okienko dodawania', await js(`!document.querySelector('[data-back-closes]')`) && shell('dumpsys activity activities | grep -m1 topResumedActivity || true').includes(PKG))
+
 // Skan bez internetu
 shell('svc wifi disable'); shell('svc data disable'); await sleep(2500)
 await js(`document.querySelector('[aria-label="Dodaj wydatek"]').click(); 1`); await sleep(1000)
@@ -134,6 +139,10 @@ shell('cmd statusbar expand-notifications'); await sleep(2000); screenshot('8-po
 const alarm = shell(`dumpsys alarm | grep -A 12 -E "^ +(RTC|ELAPSED).*${PKG}" | grep -m2 -E "origWhen|whenElapsed" || true`).trim()
 console.log('następny alarm:', alarm.slice(0, 300))
 check('następne przypomnienie jest zaplanowane', alarm.length > 0)
+
+// Jasny motyw: paski systemowe mają się dopasować
+shell(`am start -n ${PKG}/com.lucent.finance.MainActivity`); await sleep(2500)
+await clickText('Jasny'); await sleep(1500); screenshot('9-jasny'); await clickText('Ciemny')
 
 // Wyjście z aplikacji
 shell(`am start -n ${PKG}/com.lucent.finance.MainActivity`); await sleep(2500)

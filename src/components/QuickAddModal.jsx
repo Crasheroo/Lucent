@@ -55,7 +55,7 @@ export default function QuickAddModal({ onClose }) {
   const goImport = () => { onClose(); navigate('/import') }
 
   return createPortal(
-    <div className={styles.backdrop} onClick={onClose}>
+    <div className={styles.backdrop} data-back-closes onClick={onClose}>
       <div className={styles.sheet} onClick={(e) => e.stopPropagation()}>
         <div className={styles.handle} />
 

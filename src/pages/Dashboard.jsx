@@ -324,7 +324,7 @@ export default function Dashboard() {
 
       {/* Salary modal */}
       {showSalaryModal && (
-        <div className={styles.modalBackdrop} onClick={() => setShowSalaryModal(false)}>
+        <div className={styles.modalBackdrop} data-back-closes onClick={() => setShowSalaryModal(false)}>
           <div className={styles.modalSheet} onClick={e => e.stopPropagation()}>
             <div className={styles.modalHandle} />
             <p className={styles.modalTitle}>Wypłata — {monthName}</p>
@@ -352,7 +352,7 @@ export default function Dashboard() {
 
       {/* Goal add modal */}
       {showGoalAdd && topGoal && (
-        <div className={styles.modalBackdrop} onClick={() => setShowGoalAdd(false)}>
+        <div className={styles.modalBackdrop} data-back-closes onClick={() => setShowGoalAdd(false)}>
           <div className={styles.modalSheet} onClick={e => e.stopPropagation()}>
             <div className={styles.modalHandle} />
             <p className={styles.modalTitle}>{topGoal.icon} {topGoal.name}</p>
@@ -383,7 +383,7 @@ export default function Dashboard() {
 
       {/* Hours quick-add modal */}
       {showHoursModal && (
-        <div className={styles.modalBackdrop} onClick={() => setShowHoursModal(false)}>
+        <div className={styles.modalBackdrop} data-back-closes onClick={() => setShowHoursModal(false)}>
           <div className={styles.modalSheet} onClick={e => e.stopPropagation()}>
             <div className={styles.modalHandle} />
             <p className={styles.modalTitle}>Godziny pracy — dziś</p>

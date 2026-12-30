@@ -301,7 +301,7 @@ export default function WorkHours() {
 
       {/* Rate modal */}
       {editingRate && (
-        <div className={styles.modalBackdrop} onClick={() => setEditingRate(false)}>
+        <div className={styles.modalBackdrop} data-back-closes onClick={() => setEditingRate(false)}>
           <div className={styles.modalSheet} onClick={e => e.stopPropagation()}>
             <div className={styles.modalHandle} />
             <p className={styles.modalTitle}>Stawka godzinowa</p>
@@ -326,7 +326,7 @@ export default function WorkHours() {
 
       {/* Entry modal */}
       {showModal && (
-        <div className={styles.modalBackdrop} onClick={() => setShowModal(false)}>
+        <div className={styles.modalBackdrop} data-back-closes onClick={() => setShowModal(false)}>
           <div className={styles.modalSheet} onClick={e => e.stopPropagation()}>
             <div className={styles.modalHandle} />
             <p className={styles.modalTitle}>{editId ? 'Edytuj wpis' : 'Dodaj godziny'}</p>
@@ -386,7 +386,7 @@ export default function WorkHours() {
 
       {/* Delete confirm */}
       {deleteConfirmId && (
-        <div className={styles.modalBackdrop} onClick={() => setDeleteConfirmId(null)}>
+        <div className={styles.modalBackdrop} data-back-closes onClick={() => setDeleteConfirmId(null)}>
           <div className={styles.modalSheet} onClick={e => e.stopPropagation()}>
             <div className={styles.modalHandle} />
             <p className={styles.modalTitle}>Usunąć ten wpis?</p>

@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import useStore from './store/useStore.js'
 import { supabase, isSupabaseConfigured } from './services/supabase.js'
 import { syncNow } from './services/supabaseSync.js'
+import { applyNativeTheme } from './services/native.js'
 import { SYNC_KEYS } from './services/syncMerge.js'
 import Layout from './components/layout/Layout.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
@@ -56,6 +57,7 @@ export default function App() {
     const root = document.documentElement
     root.setAttribute('data-theme', settings?.theme || 'dark')
     root.style.setProperty('--accent-blue', settings?.accent || '#0a84ff')
+    applyNativeTheme(settings?.theme || 'dark')
   }, [settings?.theme, settings?.accent])
 
   // Supabase auth listener + sync
