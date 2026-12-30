@@ -1,7 +1,7 @@
 // Dane kontaktowe w polityce prywatności i na stronie usuwania konta.
 // App Store i Google Play wymagają obu przed publikacją (pilnuje tego scripts/check-store-ready.mjs).
-export const CONTROLLER_NAME = ''
-export const CONTACT_EMAIL = ''
+export const CONTROLLER_NAME = 'Paweł Zalewski'
+export const CONTACT_EMAIL = 'Pawelzal43@gmail.com'
 
 export const WEB_URL = 'https://crasheroo.github.io/Lucent'
 
