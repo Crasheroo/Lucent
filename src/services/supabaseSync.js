@@ -170,3 +170,10 @@ export function hasUnsyncedChanges() {
   if (!state.syncBase.taxProfile && !local.taxProfile?.gross) delete local.taxProfile
   return !sameData(makeBase(local), state.syncBase)
 }
+
+// Usuwa konto razem z danymi w chmurze (funkcja z migracji 003)
+export async function deleteAccount() {
+  const { error } = await supabase.rpc('delete_own_account')
+  if (error) throw error
+  await supabase.auth.signOut({ scope: 'local' })
+}
