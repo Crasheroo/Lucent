@@ -1053,7 +1053,7 @@ export default function Settings() {
 
       {/* Własny klucz Gemini: tylko w wersji web, aplikacje w sklepach nie mają AI */}
       {!isNative() && <div className={styles.section}>
-        <p className={styles.sectionLabel}>AI — automatyczna kategoryzacja</p>
+        <p className={styles.sectionLabel}>AI — kategorie przy imporcie</p>
         <div className={styles.group}>
           <div className={styles.aiKeyRow}>
             <input
@@ -1073,19 +1073,19 @@ export default function Settings() {
               onClick={saveGeminiKey}
               disabled={geminiInput.trim() === geminiKey}
             >
-              {geminiSaved ? '✓' : geminiInput.trim() ? 'Zgadzam się i zapisz' : 'Zapisz'}
+              {geminiSaved ? '✓' : geminiInput.trim() ? 'Zapisz' : 'Usuń'}
             </button>
           </div>
           {geminiKey && (
             <div className={styles.aiKeyStatus}>
               <span className={styles.aiKeyDot} />
-              <span>AI aktywne — transakcje bez kategorii będą automatycznie oznaczone przy imporcie</span>
+              <span>AI dostępne: przy imporcie zobaczysz przycisk i listę nazw do wysłania</span>
             </div>
           )}
         </div>
         <p className={styles.sectionNote}>
           Darmowy klucz: <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-blue)' }}>aistudio.google.com</a> → Get API Key.{' '}
-          Zapisując klucz, zgadzasz się na wysyłanie opisów transakcji bez kategorii do Google Gemini. Klucz zostaje tylko na tym urządzeniu. Usuń go, żeby cofnąć zgodę.
+          Nic nie wysyłamy automatycznie: przy każdym imporcie sam zatwierdzasz listę nazw sklepów dla Google Gemini. Klucz zostaje tylko na tym urządzeniu.
         </p>
       </div>}
 

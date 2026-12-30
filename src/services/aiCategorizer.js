@@ -126,6 +126,20 @@ async function callGemini(items, apiKey, signal, attempt = 0) {
   throw new Error(`Nieoczekiwana odpowiedź modelu: ${text.slice(0, 120)}`)
 }
 
+// Do AI trafiają tylko nazwy sklepów z zakupów. Przelewy pomijamy, bo zawierają nazwiska.
+const isForAi = (tx) => tx.isPurchase && tx.isExpense && !tx.isInternal
+  && (tx.category === 'other' || tx.weakCategory)
+
+// Dokładna lista tekstów, które zostaną wysłane. Pokazujemy ją przed wysłaniem.
+export function namesForAi(transactions, merchantCache = {}) {
+  const names = new Map()
+  for (const tx of transactions) {
+    const key = (tx.description || '').toLowerCase().trim()
+    if (isForAi(tx) && key && !merchantCache[key] && !names.has(key)) names.set(key, tx.description)
+  }
+  return [...names.values()]
+}
+
 export async function aiCategorizeTransactions(transactions, apiKey, merchantCache = {}) {
   if (!apiKey?.trim() || !transactions.length) return { cats: {}, newCats: [], cacheUpdates: {} }
 
@@ -145,7 +159,7 @@ export async function aiCategorizeTransactions(transactions, apiKey, merchantCac
 async function _runCategorization(transactions, apiKey, signal, merchantCache = {}) {
   const toProcess = transactions
     .map((tx, i) => ({ i, tx }))
-    .filter(({ tx }) => tx.category === 'other' && tx.isExpense && !tx.isInternal)
+    .filter(({ tx }) => isForAi(tx))
 
   if (!toProcess.length) return { cats: {}, newCats: [], cacheUpdates: {}, __none: true }
 

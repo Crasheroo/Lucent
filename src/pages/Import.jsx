@@ -8,7 +8,8 @@ import { localDateStr } from '../utils/dates.js'
 import { isNative } from '../services/notifications.js'
 import { buildMemory, applyMemory } from '../services/merchants.js'
 import { parseBank, readFileAsText } from '../services/bankParser.js'
-import { aiCategorizeTransactions } from '../services/aiCategorizer.js'
+import { redactNumbers } from '../services/redact.js'
+import { aiCategorizeTransactions, namesForAi } from '../services/aiCategorizer.js'
 import styles from './Import.module.css'
 
 export default function Import() {
@@ -23,6 +24,7 @@ export default function Import() {
   const [parsing, setParsing] = useState(false)
   const [aiLoading, setAiLoading] = useState(false)
   const [aiStatus, setAiStatus] = useState('') // '' | 'ok:N' | 'error:msg' | 'nokey'
+  const [showAiList, setShowAiList] = useState(false)
   const [error, setError] = useState('')
   const [transactions, setTransactions] = useState([])
   const [selected, setSelected] = useState({})
@@ -37,9 +39,8 @@ export default function Import() {
   useEffect(() => () => { mountedRef.current = false }, [])
 
   const runAi = async (parsed, apiKey) => {
-    const otherCount = parsed.filter(tx => tx.category === 'other' && tx.isExpense && !tx.isInternal).length
     setAiLoading(true)
-    setAiStatus(`loading:${otherCount}`)
+    setAiStatus(`loading:${namesForAi(parsed, merchantCache).length}`)
     try {
       const { cats: aiCats, newCats, __none } = await aiCategorizeTransactions(parsed, apiKey, merchantCache)
       if (!mountedRef.current) return
@@ -94,28 +95,29 @@ export default function Import() {
       setStep('summary')
       setParsing(false)
 
-      // AI tylko w wersji web i tylko z własnym kluczem użytkownika
-      const apiKey = !isNative() && settings?.geminiApiKey?.trim()
-      if (!apiKey) {
-        setAiStatus('nokey')
-        return
-      }
-      runAi(parsed, apiKey)
+      setAiStatus('nokey') // AI rusza dopiero po kliknięciu, patrz showAiList
     } catch (e) {
       setError(t.import.errorRead(e?.message || 'Spróbuj ponownie'))
       setParsing(false)
     }
   }
 
-  const handleFileInput = (e) => handleFile(e.target.files[0])
+  const handleFileInput = (e) => {
+    handleFile(e.target.files[0])
+    e.target.value = '' // nie trzymamy odwołania do pliku z wyciągiem
+  }
   const handleDrop = (e) => { e.preventDefault(); handleFile(e.dataTransfer.files[0]) }
 
-  const isDuplicate = (tx) =>
-    expenses.some((e) =>
-      e.date === tx.date &&
-      Math.abs(e.amount - tx.amount) < 0.01 &&
-      e.description === tx.description
-    )
+  // Starsze wpisy mogą mieć w opisie numer, który teraz usuwamy, więc porównujemy po oczyszczeniu
+  const known = useMemo(() => new Set(expenses.map((e) =>
+    `${e.date}|${Number(e.amount).toFixed(2)}|${redactNumbers(e.description)}`)), [expenses])
+  const isDuplicate = (tx) => known.has(`${tx.date}|${tx.amount.toFixed(2)}|${redactNumbers(tx.description)}`)
+
+  // Po imporcie czyścimy z pamięci całą listę z wyciągu, także przychody i pominięte pozycje
+  const clearStatement = () => {
+    setTransactions([]); setSelected({}); setCats({}); setShowAiList(false)
+    autoCatsRef.current = {}
+  }
 
   const handleImport = () => {
     let count = 0, skipped = 0
@@ -147,6 +149,7 @@ export default function Import() {
     }
     setImportedCount(count)
     setSkippedCount(skipped)
+    clearStatement()
     setStep('success')
   }
 
@@ -205,7 +208,7 @@ export default function Import() {
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
-          {!isNative() && settings?.geminiApiKey ? 'Plik odczytujemy na urządzeniu. Opisy bez kategorii trafią do Google Gemini' : 'Plik jest przetwarzany tylko na Twoim urządzeniu'}
+          {t.import.privacy}
         </div>
 
         <div className={styles.infoCard}>
@@ -229,6 +232,7 @@ export default function Import() {
           <div className={styles.successIcon}>✅</div>
           <p className={styles.successTitle}>{t.import.successTitle(importedCount)}</p>
           <p className={styles.successSub}>{t.import.successSub}</p>
+          <p className={styles.deleteFileTip}>{t.import.deleteFile}</p>
           {skippedCount > 0 && (
             <p style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
               {t.import.duplicateSkipped(skippedCount)}
@@ -246,7 +250,7 @@ export default function Import() {
             {t.import.seeExpenses}
           </button>
           <button className={styles.successBtnSecondary} onClick={() => {
-            setStep('upload'); setTransactions([]); setSelected({}); setError(''); setImportedRange(null); setAiStatus('')
+            setStep('upload'); clearStatement(); setError(''); setImportedRange(null); setAiStatus('')
           }}>
             {t.import.importAnother}
           </button>
@@ -278,11 +282,14 @@ export default function Import() {
     const sortedBreakdown = Object.entries(breakdown).sort((a, b) => b[1].count - a[1].count)
     const maxCount = sortedBreakdown[0]?.[1].count || 1
     const otherCount = breakdown['other']?.count || 0
+    // AI tylko w wersji web, z własnym kluczem i po kliknięciu
+    const apiKey = !isNative() && settings?.geminiApiKey?.trim()
+    const aiNames = apiKey && aiStatus === 'nokey' ? namesForAi(transactions, merchantCache) : []
 
     return (
       <div className={styles.page}>
         <div className={styles.header}>
-          <button className="back-home-btn" onClick={() => { setStep('upload'); setTransactions([]); setSelected({}); setAiStatus('') }} aria-label={t.common.back}>
+          <button className="back-home-btn" onClick={() => { setStep('upload'); clearStatement(); setAiStatus('') }} aria-label={t.common.back}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
               <path d="M19 12H5M5 12l7 7M5 12l7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
@@ -365,6 +372,25 @@ export default function Import() {
               ? 'Nie rozpoznano żadnych kategorii — możesz przypisać je ręcznie.'
               : `${otherCount} transakcji bez kategorii — możesz przypisać je ręcznie.`}
           </p>
+        )}
+
+        {aiNames.length > 0 && !showAiList && (
+          <button className={styles.reviewBtn} onClick={() => setShowAiList(true)}>
+            Zapytaj AI o {aiNames.length} nierozpoznanych sklepów
+          </button>
+        )}
+        {aiNames.length > 0 && showAiList && (
+          <div className={styles.aiConsent}>
+            <p className={styles.aiConsentTitle}>Do Google zostaną wysłane tylko te nazwy</p>
+            <ul className={styles.aiConsentList}>
+              {aiNames.map((name) => <li key={name}>{name}</li>)}
+            </ul>
+            <p className={styles.aiConsentNote}>Bez kwot, dat i przelewów.</p>
+            <div className={styles.aiConsentBtns}>
+              <button className={styles.reviewBtn} onClick={() => setShowAiList(false)}>Nie wysyłaj</button>
+              <button className={styles.reviewBtn} onClick={() => { setShowAiList(false); runAi(transactions, apiKey) }}>Wyślij</button>
+            </div>
+          </div>
         )}
 
         {/* Footer */}
