@@ -1,10 +1,12 @@
 import React, { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { useGoBack } from '../hooks/useGoBack.js'
 import useStore from '../store/useStore.js'
 import { CATEGORIES, CURRENCIES } from '../utils/constants.js'
 import { version } from '../../package.json'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
 import { supabase, isSupabaseConfigured } from '../services/supabase.js'
+import { syncNow, hasUnsyncedChanges } from '../services/supabaseSync.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import { isNative, requestNotificationPermission, scheduleDailyReminder, cancelDailyReminder } from '../services/notifications.js'
 import styles from './Settings.module.css'
@@ -83,7 +85,7 @@ const TAX_PRESETS = [
 ]
 
 export default function Settings() {
-  const navigate = useNavigate()
+  const goBack = useGoBack('/')
   const t = useTranslation()
   const { settings, setSettings, profile, setProfile, taxProfile, setTaxProfile, user, syncing, customCategories, addCustomCategory, deleteCustomCategory, clearExpenses, resetStore, recoveryMode, setRecoveryMode } = useStore()
 
@@ -197,7 +199,9 @@ export default function Settings() {
     setNewCatName(''); setNewCatIcon('🏷️'); setNewCatColor('#0a84ff'); setCatError(''); setShowAddCat(false)
   }
 
-  const [authTab, setAuthTab] = useState('google')
+  // Logowanie Google w aplikacji Android wymaga deep linku, na razie działa tylko w wersji web
+  const googleAvailable = !isNative()
+  const [authTab, setAuthTab] = useState(googleAvailable ? 'google' : 'email')
   const [authAction, setAuthAction] = useState('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -266,9 +270,12 @@ export default function Settings() {
     }
     setAuthLoading(true)
     try {
-      const base = import.meta.env.PROD ? '/Lucent' : ''
+      // Z aplikacji link z maila otwiera się w przeglądarce, więc prowadzi do wersji web
+      const base = isNative()
+        ? 'https://crasheroo.github.io/Lucent'
+        : `${window.location.origin}${import.meta.env.PROD ? '/Lucent' : ''}`
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}${base}/settings`,
+        redirectTo: `${base}/settings`,
       })
       if (error) throw error
       setResetSent(true)
@@ -303,9 +310,27 @@ export default function Settings() {
     setRecoveryLoading(false)
   }
 
-  const handleSignOut = async () => {
-    if (supabase) await supabase.auth.signOut()
+  const [signingOut, setSigningOut] = useState(false)
+  const [confirmSignOut, setConfirmSignOut] = useState(false)
+
+  // Najpierw wysyła zmiany do chmury, dopiero potem czyści telefon
+  const handleSignOut = async (force = false) => {
+    if (!force) {
+      setSigningOut(true)
+      try { await syncNow(user.uid) } catch { /* sprawdzane niżej */ }
+      setSigningOut(false)
+      if (hasUnsyncedChanges()) { setConfirmSignOut(true); return }
+    }
+    // scope: 'local' działa także bez internetu
+    if (supabase) await supabase.auth.signOut({ scope: 'local' })
+    setConfirmSignOut(false)
     resetStore()
+  }
+
+  const handleResetAll = async () => {
+    if (user && supabase) await supabase.auth.signOut({ scope: 'local' })
+    resetStore()
+    setConfirmClear(null)
   }
 
   return (
@@ -353,7 +378,7 @@ export default function Settings() {
         </div>
       )}
       <div className={styles.header}>
-        <button className={styles.backBtn} onClick={() => navigate('/')}>
+        <button className={styles.backBtn} onClick={goBack}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
             <path d="M19 12H5M5 12l7 7M5 12l7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
@@ -390,13 +415,23 @@ export default function Settings() {
                 </p>
               )}
               <div className={styles.rowSeparator} />
-              <button className={styles.signOutBtn} onClick={handleSignOut}>
-                {t.settings.signOut}
-              </button>
+              {confirmSignOut ? (
+                <div className={styles.confirmBox}>
+                  <p className={styles.confirmText}>{t.settings.signOutUnsynced}</p>
+                  <div className={styles.confirmActions}>
+                    <button className={styles.confirmYes} onClick={() => handleSignOut(true)}>{t.settings.signOutAnyway}</button>
+                    <button className={styles.confirmNo} onClick={() => setConfirmSignOut(false)}>{t.common.cancel}</button>
+                  </div>
+                </div>
+              ) : (
+                <button className={styles.signOutBtn} onClick={() => handleSignOut()} disabled={signingOut}>
+                  {signingOut ? t.common.loading : t.settings.signOut}
+                </button>
+              )}
             </>
           ) : (
             <>
-              <div className={styles.authTabs}>
+              {googleAvailable && <div className={styles.authTabs}>
                 <button
                   className={`${styles.authTab} ${authTab === 'google' ? styles.authTabActive : ''}`}
                   onClick={() => { setAuthTab('google'); clearForm() }}
@@ -409,7 +444,7 @@ export default function Settings() {
                 >
                   {t.settings.authTabEmail}
                 </button>
-              </div>
+              </div>}
 
               {authTab === 'google' ? (
                 <button className={styles.googleBtn} onClick={handleGoogleLogin}>
@@ -615,7 +650,7 @@ export default function Settings() {
           <div className={styles.group}>
             <div className={styles.row}>
               <div className={styles.rowLeft}>
-                <p className={styles.rowTitle}>Dzienny przypomnik</p>
+                <p className={styles.rowTitle}>Codzienne przypomnienie</p>
                 <p className={styles.rowSub}>
                   {dailyReminder ? `Codziennie o ${reminderTime}` : 'Wyłączone'}
                 </p>
@@ -645,7 +680,7 @@ export default function Settings() {
             )}
           </div>
           <p className={styles.sectionNote}>
-            Subtelne przypomnienie, żeby zapisać wydatki z dnia.
+            Przypomina o zapisaniu wydatków. Może przyjść kilka minut później.
           </p>
         </div>
       )}
@@ -1012,7 +1047,7 @@ export default function Settings() {
         <div className={styles.group}>
           {confirmClear === 'expenses' ? (
             <div className={styles.confirmBox}>
-              <p className={styles.confirmText}>Usunąć wszystkie wydatki? Tej operacji nie można cofnąć.</p>
+              <p className={styles.confirmText}>Usunąć wszystkie wydatki{user ? ' z tego urządzenia i z chmury' : ''}? Tej operacji nie można cofnąć.</p>
               <div className={styles.confirmActions}>
                 <button className={styles.confirmYes} onClick={() => { clearExpenses(); setConfirmClear(null) }}>Usuń wydatki</button>
                 <button className={styles.confirmNo} onClick={() => setConfirmClear(null)}>Anuluj</button>
@@ -1027,9 +1062,9 @@ export default function Settings() {
           <div className={styles.rowSeparator} />
           {confirmClear === 'all' ? (
             <div className={styles.confirmBox}>
-              <p className={styles.confirmText}>Zresetować całą aplikację? Wszystkie dane zostaną usunięte.</p>
+              <p className={styles.confirmText}>{user ? 'Wylogować i usunąć dane z tego urządzenia? Dane w chmurze zostaną.' : 'Zresetować całą aplikację? Wszystkie dane zostaną usunięte.'}</p>
               <div className={styles.confirmActions}>
-                <button className={styles.confirmYes} onClick={() => { resetStore(); setConfirmClear(null) }}>Resetuj wszystko</button>
+                <button className={styles.confirmYes} onClick={handleResetAll}>Resetuj wszystko</button>
                 <button className={styles.confirmNo} onClick={() => setConfirmClear(null)}>Anuluj</button>
               </div>
             </div>
@@ -1040,7 +1075,11 @@ export default function Settings() {
             </button>
           )}
         </div>
-        <p className={styles.sectionNote}>Usuwa dane tylko z tego urządzenia. Konto w chmurze pozostaje bez zmian.</p>
+        <p className={styles.sectionNote}>
+          {user
+            ? 'Wyczyszczenie wydatków usuwa je też z chmury. Reset wylogowuje i czyści tylko to urządzenie.'
+            : 'Dane są zapisane tylko na tym urządzeniu.'}
+        </p>
       </div>
 
       {/* Prawne */}

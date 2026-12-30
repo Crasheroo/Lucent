@@ -4,6 +4,7 @@ import useStore from '../store/useStore.js'
 import { CATEGORIES, formatDate } from '../utils/constants.js'
 import { useTranslation } from '../hooks/useTranslation.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
+import { localDateStr, dateInputToISO } from '../utils/dates.js'
 import { getPayPeriod } from '../utils/payPeriod.js'
 import UndoToast from '../components/UndoToast.jsx'
 import styles from './Expenses.module.css'
@@ -33,7 +34,7 @@ export default function Expenses() {
     setEditAmount(String(e.amount))
     setEditDesc(e.description || '')
     setEditCategory(e.category)
-    setEditDate(new Date(e.date).toISOString().split('T')[0])
+    setEditDate(localDateStr(e.date))
     setSwipedId(null)
   }
 
@@ -43,7 +44,7 @@ export default function Expenses() {
       amount: Number(editAmount),
       description: editDesc.trim() || getCat(editCategory)?.label || 'Wydatek',
       category: editCategory,
-      date: new Date(editDate).toISOString(),
+      date: editDate ? dateInputToISO(editDate) : editingExpense.date,
     })
     setEditingExpense(null)
   }

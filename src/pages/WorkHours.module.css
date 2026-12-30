@@ -290,28 +290,12 @@
   line-height: 1.4;
 }
 
-/* ── FAB ─────────────────────────────────────────────────────── */
-.fab {
-  position: fixed;
-  bottom: 90px;
-  right: 24px;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--accent-blue);
-  color: white;
-  font-size: 28px;
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 16px rgba(10,132,255,0.4);
-  transition: transform 0.15s, opacity 0.15s;
-  z-index: 50;
-  line-height: 1;
+.calHint {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 4px 16px 16px;
 }
-.fab:active { transform: scale(0.92); opacity: 0.9; }
 
 /* ── Modals ──────────────────────────────────────────────────── */
 .modalBackdrop {
@@ -471,7 +455,3 @@
   transition: border-color 0.15s;
 }
 .fieldInput:focus { border-color: var(--accent-blue); }
-
-@media (min-width: 768px) {
-  .fab { bottom: 32px; right: 32px; }
-}

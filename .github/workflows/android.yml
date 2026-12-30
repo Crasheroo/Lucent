@@ -1,0 +1,87 @@
+name: Android APK
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+      VERSION_CODE: ${{ github.run_number }}
+    permissions:
+      contents: write   # tylko do dodania APK w Releases
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Build web app
+        run: npm run build:cap
+        env:
+          VITE_SUPABASE_URL:      ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
+      - run: npx cap sync android
+
+      # Wersja testowa: instaluje się obok właściwej aplikacji
+      - name: Build test APK
+        if: env.IS_RELEASE != 'true'
+        working-directory: android
+        run: bash ./gradlew assembleDebug --no-daemon
+
+      - name: Upload test APK
+        if: env.IS_RELEASE != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lucent-test-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+      # Wydanie: po wypchnięciu tagu, np. v1.1.0
+      - name: Build signed release APK
+        if: env.IS_RELEASE == 'true'
+        working-directory: android
+        env:
+          KEYSTORE_BASE64:   ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS:         ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Brak sekretu ANDROID_KEYSTORE_BASE64. Instrukcja jest w README, sekcja Android."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/lucent.keystore"
+          export KEYSTORE_FILE="$RUNNER_TEMP/lucent.keystore"
+          export VERSION_NAME="${GITHUB_REF_NAME#v}"
+          bash ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/lucent-$VERSION_NAME.apk"
+
+      - name: Publish release
+        if: env.IS_RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/lucent-*.apk --title "Lucent $GITHUB_REF_NAME" --generate-notes

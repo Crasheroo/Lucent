@@ -82,7 +82,7 @@ Run the migration in your Supabase project (SQL editor or CLI):
 # Using Supabase CLI
 supabase db push
 
-# Or paste the contents of supabase/migrations/001_schema.sql
+# Or paste the files from supabase/migrations/ (001, then 002)
 # into your project's SQL editor
 ```
 
@@ -133,6 +133,41 @@ npm run build   # outputs to dist/
 ```
 
 Upload the `dist/` folder to any static host.
+
+---
+
+## Android (APK)
+
+Every pull request and every push to `main` builds a test APK. Download it from the run page: **Actions → Android APK → lucent-test-apk**. It installs next to the real app as *Lucent Test*. Test builds are signed with a throwaway key, so uninstall the old one before installing a newer one.
+
+### Publishing a release
+
+One-time setup. Create a signing key and keep a backup of the file and the password: without them you cannot update an installed app.
+
+```bash
+keytool -genkeypair -v -storetype PKCS12 -keystore lucent.keystore -alias lucent -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Add these repository secrets (never commit the keystore):
+
+| Secret | Value |
+|--------|-------|
+| `ANDROID_KEYSTORE_BASE64` | the keystore file encoded as base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
+| `ANDROID_KEY_ALIAS` | `lucent` |
+
+On Windows, copy the base64 text to the clipboard with PowerShell:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("lucent.keystore")) | Set-Clipboard
+```
+
+Then push a version tag. The signed APK appears under **Releases**:
+
+```bash
+git tag v1.1.0
+git push origin v1.1.0
+```
 
 ---
 

@@ -87,6 +87,8 @@ const useStore = create(
       user: null,
       syncing: false,
       recoveryMode: false,
+      syncOwner: null, // konto, z którym ostatnio zsynchronizowano te dane
+      syncBase: null,  // odcisk danych z ostatniej udanej synchronizacji
       setUser: (user) => set({ user }),
       setSyncing: (syncing) => set({ syncing }),
       setRecoveryMode: (v) => set({ recoveryMode: v }),
@@ -201,7 +203,10 @@ const useStore = create(
         set((s) => ({ taxProfile: { ...s.taxProfile, ...data } })),
 
       // === RESET ===
-      resetStore: () => set({
+      resetStore: () => set((s) => ({
+        settings: { ...s.settings, geminiApiKey: '' },
+        syncOwner: null,
+        syncBase: null,
         profile: { name: '', salary: 0, currency: 'PLN', setupDone: false, salaryDay: 1, hourlyRate: 0 },
         expenses: [],
         incomes: [],
@@ -216,7 +221,7 @@ const useStore = create(
         syncing: false,
         taxProfile: { gross: 0, deductions: [] },
         workEntries: [],
-      }),
+      })),
 
       // === HELPERS ===
       getSalaryForMonth: (year, month) => {

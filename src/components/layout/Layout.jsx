@@ -1,5 +1,7 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import QuickAddModal from '../QuickAddModal.jsx'
+import NavIcon from './navIcons.jsx'
 import styles from './Layout.module.css'
 import { useTranslation } from '../../hooks/useTranslation.js'
 
@@ -39,46 +41,17 @@ const TABS = [
       </svg>
     ),
   },
-  {
-    path: '/recurring',
-    labelKey: 'recurring',
-    icon: (active) => (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-        <rect x="2" y="5" width="20" height="14" rx="3" stroke={active ? AC : IN} strokeWidth="1.8"/>
-        <path d="M2 10h20" stroke={active ? AC : IN} strokeWidth="1.8" strokeLinecap="round"/>
-        <path d="M6 15h4" stroke={active ? AC : IN} strokeWidth="1.8" strokeLinecap="round"/>
-      </svg>
-    ),
-  },
-  {
-    path: '/work-hours',
-    labelKey: 'work',
-    icon: (active) => (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-        <circle cx="12" cy="12" r="9" stroke={active ? AC : IN} strokeWidth="1.8"/>
-        <path d="M12 7v5l3 3" stroke={active ? AC : IN} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-    ),
-  },
-  {
-    path: '/goals',
-    labelKey: 'goals',
-    icon: (active) => (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-        <circle cx="12" cy="12" r="10" stroke={active ? AC : IN} strokeWidth="1.8"/>
-        <circle cx="12" cy="12" r="6" stroke={active ? AC : IN} strokeWidth="1.8"/>
-        <circle cx="12" cy="12" r="2" fill={active ? AC : IN}/>
-      </svg>
-    ),
-  },
 ]
 
-const settingsIcon = (active) => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <circle cx="12" cy="12" r="3" stroke={active ? AC : IN} strokeWidth="1.8"/>
-    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke={active ? AC : IN} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
-)
+// Ekrany z „Więcej”. Na komputerze widać je wprost w panelu bocznym.
+const MORE = [
+  { path: '/budgets', labelKey: 'budgets' },
+  { path: '/recurring', labelKey: 'recurring' },
+  { path: '/goals', labelKey: 'goals' },
+  { path: '/work-hours', labelKey: 'work' },
+].map((tab) => ({ ...tab, icon: (active) => <NavIcon name={tab.labelKey} color={active ? AC : IN} /> }))
+
+const MORE_PATHS = ['/more', '/settings', '/privacy', ...MORE.map((tab) => tab.path)]
 
 export default function Layout({ syncError }) {
   const location = useLocation()
@@ -91,6 +64,23 @@ export default function Layout({ syncError }) {
   }
 
   const settingsActive = location.pathname === '/settings'
+  const moreActive = MORE_PATHS.includes(location.pathname)
+  const [showAdd, setShowAdd] = useState(false)
+
+  const renderTab = (tab) => {
+    const active = tab.path === '/more' ? moreActive : isActive(tab.path)
+    return (
+      <button
+        key={tab.path}
+        className={styles.tabItem}
+        onClick={() => navigate(tab.path)}
+        aria-current={active ? 'page' : undefined}
+      >
+        <div className={styles.tabIcon}>{tab.icon(active)}</div>
+        <span className={styles.tabLabel} style={{ color: active ? AC : IN }}>{t.nav[tab.labelKey]}</span>
+      </button>
+    )
+  }
 
   return (
     <div className={styles.container}>
@@ -101,8 +91,13 @@ export default function Layout({ syncError }) {
           <span className={styles.sidebarLogoText}>Lucent</span>
         </div>
 
+        <button className={styles.sidebarAdd} onClick={() => setShowAdd(true)}>
+          <NavIcon name="plus" size={18} strokeWidth={2.4} />
+          {t.dashboard.addExpense}
+        </button>
+
         <nav className={styles.sidebarNav}>
-          {TABS.map((tab) => {
+          {[...TABS, ...MORE].map((tab) => {
             const active = isActive(tab.path)
             return (
               <button
@@ -124,7 +119,7 @@ export default function Layout({ syncError }) {
             className={`${styles.sidebarItem} ${settingsActive ? styles.sidebarItemActive : ''}`}
             onClick={() => navigate('/settings')}
           >
-            <span className={styles.sidebarItemIcon}>{settingsIcon(settingsActive)}</span>
+            <span className={styles.sidebarItemIcon}><NavIcon name="settings" color={settingsActive ? AC : IN} /></span>
             <span className={styles.sidebarItemLabel} style={{ color: settingsActive ? AC : IN }}>
               {t.nav.settings}
             </span>
@@ -147,23 +142,19 @@ export default function Layout({ syncError }) {
 
       {/* Mobile tab bar */}
       <nav className={styles.tabBar}>
-        {TABS.map((tab) => {
-          const active = isActive(tab.path)
-          return (
-            <button
-              key={tab.path}
-              className={`${styles.tabItem} ${active ? styles.tabItemActive : ''}`}
-              onClick={() => navigate(tab.path)}
-              aria-label={t.nav[tab.labelKey]}
-            >
-              <div className={styles.tabIcon}>{tab.icon(active)}</div>
-              <span className={styles.tabLabel} style={{ color: active ? 'var(--accent-blue)' : 'var(--tab-inactive)' }}>
-                {t.nav[tab.labelKey]}
-              </span>
-            </button>
-          )
+        {TABS.slice(0, 2).map(renderTab)}
+        <button className={styles.addButton} onClick={() => setShowAdd(true)} aria-label={t.dashboard.addExpense}>
+          <NavIcon name="plus" size={26} strokeWidth={2.4} />
+        </button>
+        {TABS.slice(2).map(renderTab)}
+        {renderTab({
+          path: '/more',
+          labelKey: 'more',
+          icon: (active) => <NavIcon name="more" color={active ? AC : IN} strokeWidth={2.4} />,
         })}
       </nav>
+
+      {showAdd && <QuickAddModal onClose={() => setShowAdd(false)} />}
     </div>
   )
 }

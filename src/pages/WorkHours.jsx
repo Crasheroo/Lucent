@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useGoBack } from '../hooks/useGoBack.js'
 import useStore from '../store/useStore.js'
 import { useFormatCurrency } from '../hooks/useFormatCurrency.js'
+import { localDateStr } from '../utils/dates.js'
 import { getPayPeriod } from '../utils/payPeriod.js'
 import styles from './WorkHours.module.css'
 
@@ -10,12 +11,12 @@ const DAY_HEADERS  = ['Pon','Wt','Śr','Czw','Pt','Sob','Nd']
 const HOUR_PRESETS = [4, 6, 7, 8, 10, 12]
 
 export default function WorkHours() {
-  const navigate = useNavigate()
+  const goBack = useGoBack()
   const fmt = useFormatCurrency()
   const { profile, setProfile, settings, workEntries, addWorkEntry, editWorkEntry, deleteWorkEntry, setMonthlySalary } = useStore()
 
   const now      = new Date()
-  const todayStr = now.toISOString().slice(0, 10)
+  const todayStr = localDateStr(now)
   const accent   = settings?.accent || '#0a84ff'
 
   const [year, setYear]   = useState(now.getFullYear())
@@ -44,8 +45,6 @@ export default function WorkHours() {
   const daysLogged  = monthEntries.length
   const hourlyRate  = profile?.hourlyRate || 0
   const totalEarned = totalHours * hourlyRate
-
-  const isCurrentMonth = year === now.getFullYear() && month === now.getMonth()
 
   // Calendar grid cells
   const calendarCells = useMemo(() => {
@@ -168,7 +167,7 @@ export default function WorkHours() {
 
       {/* Header */}
       <div className={styles.header}>
-        <button className={styles.backBtn} onClick={() => navigate('/')}>
+        <button className={styles.backBtn} onClick={goBack}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
             <path d="M19 12H5M12 5l-7 7 7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
@@ -228,6 +227,8 @@ export default function WorkHours() {
           })}
         </div>
       </div>
+
+      <p className={styles.calHint}>Dotknij dnia, żeby wpisać godziny</p>
 
       {/* Summary */}
       {totalHours > 0 && (
@@ -298,12 +299,9 @@ export default function WorkHours() {
         </p>
       </div>
 
-      {/* FAB */}
-      <button className={styles.fab} onClick={() => openAdd(isCurrentMonth ? todayStr : `${year}-${String(month + 1).padStart(2, '0')}-01`)}>+</button>
-
       {/* Rate modal */}
       {editingRate && (
-        <div className={styles.modalBackdrop} onClick={() => setEditingRate(false)}>
+        <div className={styles.modalBackdrop} data-back-closes onClick={() => setEditingRate(false)}>
           <div className={styles.modalSheet} onClick={e => e.stopPropagation()}>
             <div className={styles.modalHandle} />
             <p className={styles.modalTitle}>Stawka godzinowa</p>
@@ -328,7 +326,7 @@ export default function WorkHours() {
 
       {/* Entry modal */}
       {showModal && (
-        <div className={styles.modalBackdrop} onClick={() => setShowModal(false)}>
+        <div className={styles.modalBackdrop} data-back-closes onClick={() => setShowModal(false)}>
           <div className={styles.modalSheet} onClick={e => e.stopPropagation()}>
             <div className={styles.modalHandle} />
             <p className={styles.modalTitle}>{editId ? 'Edytuj wpis' : 'Dodaj godziny'}</p>
@@ -388,7 +386,7 @@ export default function WorkHours() {
 
       {/* Delete confirm */}
       {deleteConfirmId && (
-        <div className={styles.modalBackdrop} onClick={() => setDeleteConfirmId(null)}>
+        <div className={styles.modalBackdrop} data-back-closes onClick={() => setDeleteConfirmId(null)}>
           <div className={styles.modalSheet} onClick={e => e.stopPropagation()}>
             <div className={styles.modalHandle} />
             <p className={styles.modalTitle}>Usunąć ten wpis?</p>
