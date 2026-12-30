@@ -562,3 +562,24 @@
     padding: 0 20px 12px;
   }
 }
+
+.deleteFileTip {
+  max-width: 320px;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.aiConsent {
+  padding: 14px;
+  background: var(--bg-secondary);
+  border: 0.5px solid var(--separator);
+  border-radius: 14px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.aiConsentTitle { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.aiConsentList { max-height: 180px; overflow-y: auto; margin: 8px 0; padding-left: 18px; }
+.aiConsentNote { margin-bottom: 10px; }
+.aiConsentBtns { display: flex; gap: 8px; }

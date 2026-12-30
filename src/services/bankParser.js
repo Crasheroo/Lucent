@@ -1,4 +1,10 @@
 import { guessCategory } from './merchants.js'
+import { redactNumbers, isOnlyNumber } from './redact.js'
+
+// Zakup w sklepie, a nie przelew. Tylko takie opisy wolno pokazać AI, bo przelewy mają nazwiska.
+const PURCHASE = /zakup|platnosc karta|platnosc blik|transakcja karta|card (payment|purchase)|purchase/
+const TRANSFER = /przelew|p2p|na telefon|transfer|odbiorca|nadawca/
+const isPurchaseText = (text) => PURCHASE.test(text) && !TRANSFER.test(text)
 
 // ── Text helpers ─────────────────────────────────────────────
 const clean = (s) => (s || '').replace(/"/g, '').trim()
@@ -6,7 +12,7 @@ const clean = (s) => (s || '').replace(/"/g, '').trim()
 function extractMerchantName(raw) {
   const s = raw.trim()
   const m = s.match(/^(.+?)(?:\s{2,}|$)/)
-  return m ? m[1].trim() : s.slice(0, 60).trim()
+  return redactNumbers(m ? m[1] : s)
 }
 
 // Quote-aware CSV line splitter
@@ -84,6 +90,7 @@ function parseSmartCSV(lines) {
       const colTypes = rawHeader.map((_, ci) => {
         const vals = dataRows.map((r) => clean(r[ci] || ''))
         const dateHits = vals.filter((v) => parseDate(v) !== null).length
+        if (vals.filter(isOnlyNumber).length >= dataRows.length * 0.6) return 'number'
         const amtHits  = vals.filter((v) => parseAmount(v) !== null).length
         if (dateHits  >= dataRows.length * 0.6) return 'date'
         if (amtHits   >= dataRows.length * 0.6) return 'amount'
@@ -136,6 +143,7 @@ function parseSmartCSV(lines) {
           rawAmount: amount,
           category: guessCategory(desc + ' ' + rawDesc),
           isExpense: amount < 0,
+          isPurchase: isPurchaseText(normPl(cols.join(' '))),
         })
       }
       if (result.length > 0) return result
@@ -228,8 +236,9 @@ function parseMbank(lines) {
     // "Tytuł" has the merchant/purpose; "Opis operacji" is just the operation type
     // ("ZAKUP PRZY UŻYCIU KARTY", "PRZELEW INTERNETOWY", etc.) — not useful for naming.
     // Fall back chain: Tytuł → Nadawca/Odbiorca → Opis operacji
-    const bestRaw = rawTitle || rawSender || rawDesc
-    const desc = extractMerchantName(bestRaw) || bankCat || 'Import'
+    // Tytuł złożony z samego numeru konta znika, więc wtedy bierzemy kolejne pole
+    const desc = extractMerchantName(rawTitle) || extractMerchantName(rawSender)
+      || extractMerchantName(rawDesc) || bankCat || 'Import'
 
     const normCat  = normPl(bankCat.trim())
     const normOp   = normPl(rawDesc)
@@ -269,6 +278,7 @@ function parseMbank(lines) {
       weakCategory,
       isExpense: amount < 0,
       isInternal,
+      isPurchase: isPurchaseText(normPl([rawDesc, rawTitle].join(' '))),
     })
   }
   return result.length > 0 ? result : null
@@ -289,7 +299,10 @@ export function parseBank(text) {
   return parseMbank(lines) || parseSmartCSV(lines) || null
 }
 
+const MAX_FILE_BYTES = 10 * 1024 * 1024
+
 export async function readFileAsText(file) {
+  if (file.size > MAX_FILE_BYTES) throw new Error('Plik jest za duży (limit 10 MB)')
   const buffer = await file.arrayBuffer()
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(buffer)
