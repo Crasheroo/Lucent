@@ -144,7 +144,9 @@ export default function App() {
     }
   }, [])
 
-  const basename = import.meta.env.PROD ? '/Lucent' : '/'
+  // Web działa pod /Lucent (GitHub Pages), a aplikacja natywna pod adresem głównym
+  const isWebBuild = import.meta.env.PROD && import.meta.env.VITE_CAPACITOR !== 'true'
+  const basename = isWebBuild ? '/Lucent' : '/'
 
   const page = (Component) => (
     <Suspense fallback={<PageLoader />}><Component /></Suspense>

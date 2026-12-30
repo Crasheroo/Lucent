@@ -6,7 +6,7 @@ const isCapacitor = process.env.VITE_CAPACITOR === 'true'
 
 export default defineConfig({
   plugins: [react()],
-  base: isCapacitor ? './' : (process.env.NODE_ENV === 'production' ? `/${REPO_NAME}/` : '/'),
+  base: isCapacitor ? '/' : (process.env.NODE_ENV === 'production' ? `/${REPO_NAME}/` : '/'),
   server: {
     port: 3000,
     host: true,
