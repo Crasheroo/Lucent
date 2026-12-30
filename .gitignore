@@ -19,3 +19,4 @@ public/ocr/
 # Klucze podpisu Androida
 *.keystore
 *.jks
+android-test/
